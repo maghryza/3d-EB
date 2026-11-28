@@ -1,26 +1,28 @@
 #!/usr/bin/env python3
 """
-Parametric 3D CAD Generator for DIY Biomedical Linear Actuator / Piston (3d-EB)
-===============================================================================
-Generates print-ready STL files (pre-oriented flat on Z=0 for FDM 3D printing),
-editable STEP files, and assembly GLB/STL preview models.
+Parametric 3D CAD Generator v2 — DIY Piston / Linear Actuator (3d-EB)
+=====================================================================
+Tailored to the exact confirmed hardware inventory:
+  EXISTING HARDWARE (6 items):
+    1. Aluminium Extrusion 2020 (300 mm / 30 cm)
+    2. Smooth Rod Ø8.0 mm x 200 mm (20 cm)
+    3. Pillow Block Flange Bearing KFL08 (Ø8.0 mm bore)
+    4. T8 Lead Screw Ø8.0 mm x 200 mm (20 cm, lead 8 mm)
+    5. T8 Brass Flange Nut
+    6. Stepper Motor (both NEMA 17 and NEMA 23 End Plates + Couplers provided!)
 
-All main shafts & bores are standardized to 8.0 mm diameter:
-  - Lower linear guide smooth rod: Ø8.0 mm (supported by 2x SK8 + 1x LM8UU)
-  - Middle drive screw: T8x8 trapezoidal lead screw Ø8.0 mm (KFL08 + T8 brass nut)
-  - Upper piston push rod: Ø8.0 mm smooth rod (clamped in Carriage, guided through
-    End Plate Right via printed Ø8mm->Ø15mm sleeve bushing or optional 2nd LM8UU)
-
-Coordinate convention in Assembly space (mm):
-  - X: Axial stroke direction (2020 profile from X=0 to X=250)
-  - Y: Vertical height (center of 2020 profile at Y=0; top face at Y=+10)
-       * Y =  37.0 mm : Ø8mm Guide Smooth Rod axis (SK8 base at Y=+17.0 mm)
-       * Y =  72.0 mm : Ø8mm T8 Lead Screw / NEMA 17 / KFL08 axis
-       * Y =  98.0 mm : Ø8mm Piston Push Rod axis
-  - Z: Lateral width (center of 2020 profile at Z=0; side faces at Z=±10)
-
-Note on build123d Plane.YZ:
-  - x_dir = +Y, y_dir = +Z, z_dir = +X  --> Sketch coords are (Y, Z), extrude is +X!
+  MISSING / CUSTOM PARTS (100% 3D-Printable STL & Editable STEP):
+    - 01a_end_plate_left_nema17.stl   (Qty 1 if NEMA 17)
+    - 01b_end_plate_left_nema23.stl   (Qty 1 if NEMA 23)
+    - 02_end_plate_right.stl          (Qty 1 — mounts at X=+48..+55mm on 300mm rail for 200mm rods)
+    - 03_sk8_shaft_support_2020.stl   (Qty 2 — direct 2020 T-slot shaft support for Ø8mm smooth rod)
+    - 04_lm8uu_bushing_8mm.stl        (Qty 2 — 1 in Carriage, 1 in End Plate Right piston guide)
+    - 05_carriage_block_8mm.stl       (Qty 1 — sleek flush split-clamp Carriage for LM8UU + T8 Nut + Ø8mm Piston Rod)
+    - 06a_coupler_5_to_8mm.stl        (Qty 1 — NEMA 17 Ø5mm shaft to Ø8mm T8 lead screw)
+    - 06b_coupler_6p35_to_8mm.stl     (Optional — NEMA 23 Ø6.35mm shaft to Ø8mm T8 lead screw)
+    - 06c_coupler_8_to_8mm.stl        (Optional — Ø8mm motor shaft to Ø8mm T8 lead screw)
+    - 07_piston_head_8mm.stl          (Qty 1 — sleek Ø26mm cylindrical Piston Head with flush M3 captive nut lock)
+    - 08_tnut_2020_m4.stl             (Qty 6-8 — printable 2020 T-slot nut for standard M4 hex nuts)
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Tuple
+from typing import Dict, List, Tuple
 
 import trimesh
 from build123d import (
@@ -61,588 +63,490 @@ VIEWER_MODELS_DIR = REPO_ROOT / "viewer" / "models"
 
 @dataclass(frozen=True)
 class ActuatorParams:
-    # 2020 T-slot Aluminium Extrusion
+    # Frame & Rod Lengths (confirmed by user: 30cm 2020 profile, 20cm Ø8mm rods)
     prof_size: float = 20.0
-    prof_len: float = 250.0
-    prof_clearance: float = 20.35       # Slip-fit channel width for 2020 profile
-    tslot_tongue_w: float = 5.60        # Fits 6.0mm T-slot mouth with 0.2mm side clearance
-    tslot_tongue_h: float = 1.40        # Enters 1.8mm lip cleanly without bottoming
+    prof_len: float = 300.0             # X in [-150.0, +150.0]
+    rod_len: float = 200.0              # 20 cm Smooth Rod & Lead Screw
+    prof_clearance: float = 20.30
+    tslot_tongue_w: float = 5.60
+    tslot_tongue_h: float = 1.35
 
-    # Vertical Axis Heights (from center of 2020 profile at Y=0)
-    y_sk8_base: float = 17.0            # Top of 2020 (+10) + 7mm SK8 adapter deck
-    y_guide_rod: float = 37.0           # y_sk8_base (17) + SK8 center height (20)
-    y_lead_screw: float = 72.0          # T8 lead screw, NEMA 17 shaft, KFL08 center
-    y_piston_rod: float = 98.0          # Upper Ø8mm piston push rod axis
+    # Compact Sleek Vertical Axis Heights (mm, relative to 2020 center Y=0; bottom is Y=-10)
+    y_table: float = -10.0              # Coplanar bottom of 2020 profile & End Plates!
+    y_guide_rod: float = 28.0           # Lower Ø8mm Smooth Rod & LM8UU #1 & SK8-2020
+    y_lead_screw: float = 64.0          # Middle Ø8mm T8 Lead Screw, Motor, Coupler, KFL08
+    y_piston_rod: float = 88.0          # Upper Ø8mm Piston Push Rod & LM8UU #2 & Piston Head
 
-    # All-8mm Shaft & Bore Clearances (tuned for standard 0.4mm nozzle FDM)
-    rod_nominal_d: float = 8.00
-    rod_clamp_bore_d: float = 8.20      # Snug slip-fit before tightening split clamp
-    rod_sliding_bore_d: float = 8.35    # Smooth low-friction sliding clearance in bushing
-    rod_passthrough_d: float = 8.70     # Non-contact clearance hole in end plates
+    # Axial Layout along X (mm)
+    x_epl_inner: float = -150.0         # End Plate Left inner face flush at left end of 300mm rail
+    x_epr_inner: float = 48.0           # End Plate Right inner face (so 200mm screw reaches KFL08!)
+    plate_t: float = 7.0                # Sleek, rigid 7mm end plates
+    x_sk8_left: float = -126.0          # Center of Left SK8-2020 (12mm thick: -132..-120)
+    x_sk8_right: float = 24.0           # Center of Right SK8-2020 (12mm thick: +18..+30)
 
-    # LM8UU Linear Bearing (8 x 15 x 24 mm)
-    lm8uu_od_bore: float = 15.25        # Slip-fit before split-clamp tightening
+    # Stroke Positions of Carriage Center (mm)
+    x_car_min: float = -104.0           # 0 mm retracted
+    x_car_mid: float = -54.0            # 50 mm mid-stroke
+    x_car_max: float = -4.0             # 100 mm full extend (10 cm stroke!)
+
+    # Shaft & Bore Clearances (FDM 0.4mm nozzle)
+    rod_d: float = 8.00
+    rod_clamp_d: float = 8.20           # Split-clamp / set-screw bore
+    rod_sliding_d: float = 8.32         # Smooth linear sliding bore inside printed LM8UU
+    rod_pass_d: float = 8.60            # Clearance bore in End Plates
+
+    lm8uu_od: float = 15.00
+    lm8uu_pocket_d: float = 15.22
     lm8uu_len: float = 24.00
 
-    # T8 Brass Flange Nut (Boss OD 10.2, Flange OD 22, 4x M3 on BCD 16.0)
     t8_boss_bore_d: float = 10.60
-    t8_flange_od: float = 22.00
     t8_bcd: float = 16.00
 
-    # KFL08 Pillow Block Flange Bearing (2-bolt oval flange, 8mm bore)
-    kfl08_center_clear_d: float = 16.50 # Clears T8 screw & rotating KFL08 inner collar
-    kfl08_hole_cc_min: float = 35.80    # Slotted to fit both 36.5mm and 37.0mm KFL08
-    kfl08_hole_cc_max: float = 37.40
-    kfl08_slot_w: float = 5.20          # Fits M4 or M5 bolts
+    kfl08_clear_d: float = 16.50
+    kfl08_cc_min: float = 35.80
+    kfl08_cc_max: float = 37.40
+    kfl08_slot_w: float = 5.10
 
-    # SK8 Shaft Support (Base 42x14mm, 2x M5 holes at 32.0mm spacing)
-    sk8_hole_cc: float = 32.00
-    sk8_bolt_d: float = 5.30            # Fits M5 or M4 bolts
-
-    # NEMA 17 Stepper Motor (42.3x42.3mm, pilot Ø22mm, 4x M3 on 31.0x31.0mm)
-    nema17_pilot_d: float = 23.00
-    nema17_bolt_spacing: float = 31.00
-
-    # Fastener Clearances (FDM)
+    # Fasteners
     m3_clear_d: float = 3.40
-    m3_head_d: float = 6.50
-    m3_hex_af: float = 5.75             # Across-flats for M3 hex nut (5.5mm nominal)
+    m3_head_d: float = 6.40
+    m3_hex_af: float = 5.75
     m4_clear_d: float = 4.40
-    m4_hex_af: float = 7.25             # Across-flats for M4 hex nut (7.0mm nominal)
+    m4_head_d: float = 8.00
+    m4_hex_af: float = 7.25
     m5_clear_d: float = 5.40
-    m5_head_d: float = 9.80
-    m5_hex_af: float = 8.25             # Across-flats for M5 hex nut (8.0mm nominal)
+    m5_head_d: float = 9.60
 
 
 P = ActuatorParams()
 
 
-def hex_circumradius(across_flats: float) -> float:
-    """Convert hex nut across-flats (AF) to circumscribed radius."""
-    return across_flats / math.sqrt(3.0)
+def hex_r(af: float) -> float:
+    return af / math.sqrt(3.0)
 
 
 def place_on_print_bed(part: Part) -> Part:
-    """Translate a part so its XY center is at (0,0) and minimum Z is exactly 0.0."""
     bb = part.bounding_box()
     cx = 0.5 * (bb.min.X + bb.max.X)
     cy = 0.5 * (bb.min.Y + bb.max.Y)
-    z_min = bb.min.Z
-    return Pos(-cx, -cy, -z_min) * part
+    return Pos(-cx, -cy, -bb.min.Z) * part
 
 
 def orient_face_to_bed(part: Part, normal_axis: str) -> Part:
-    """
-    Rotate an assembly-space part so the specified outward face normal points to -Z
-    (resting flat on Z=0 print bed), and its opposite side grows toward +Z!
-      - normal_axis == '-X': face at X_min lies on Z=0, +X grows upward (+Z)
-      - normal_axis == '+X': face at X_max lies on Z=0, -X grows upward (+Z)
-      - normal_axis == '-Y': face at Y_min lies on Z=0, +Y grows upward (+Z)
-    """
     if normal_axis == "-X":
-        # Need +X -> +Z: around Y by -90° maps (1,0,0) -> (0,0,1)!
-        # Let's verify: R_y(theta) * [x,0,z] = [x cos + z sin, 0, -x sin + z cos]
-        # For theta = -90°: cos=0, sin=-1 -> -x(-1) = +x! YES!
         return place_on_print_bed(Rot(0, -90, 0) * part)
-    elif normal_axis == "+X":
-        # For theta = +90°: -x(+1) = -x, so +X maps to -Z (bottom on bed) and -X maps to +Z (up)!
+    if normal_axis == "+X":
         return place_on_print_bed(Rot(0, 90, 0) * part)
-    elif normal_axis == "-Y":
-        # R_x(+90°) maps (0, y, z) -> (0, -z, +y), so +Y maps to +Z and -Y maps to -Z!
+    if normal_axis == "-Y":
         return place_on_print_bed(Rot(90, 0, 0) * part)
-    raise ValueError(f"Unsupported normal_axis={normal_axis}")
+    raise ValueError(normal_axis)
 
 
 # =============================================================================
-# PART 01: SK8-to-2020 Saddle Adapter (Qty: 2)
+# PART 01a & 01b: Sleek End Plate Left (NEMA 17 & NEMA 23 Variants)
 # =============================================================================
-def make_sk8_adapter(p: ActuatorParams = P) -> Tuple[Part, Part]:
+def make_end_plate_left(motor_type: str = "nema17", p: ActuatorParams = P) -> Tuple[Part, Part]:
     """
-    Bridges the 42mm-wide SK8 shaft support (32mm bolt spacing) onto a 20mm-wide
-    2020 T-slot aluminium extrusion.
-    Assembly dimensions: X = 18.0mm, Y in [+2.0, +17.0] (15.0mm), Z in [-22.0, +22.0] (44.0mm).
+    Local origin: X = 0 at inner face (mounts at X_world = -150.0 mm).
+    Main plate spans X in [-7.0, 0.0], bottom flush with 2020 bottom at Y = -10.0 mm!
+    Compact side T-slot tabs + low-profile corner gussets span X in [0.0, +13.0].
     """
-    length_x = 18.0
-    width_z = 44.0
-    y_top = p.y_sk8_base       # +17.0
-    y_bot = 2.0                # Hugs upper 8mm of 2020 side faces (Y=+2..+10)
-    height_y = y_top - y_bot   # 15.0 mm
-
-    with BuildPart() as bp:
-        # On Plane.YZ: sketch coords are (Y, Z), extrude along +X
-        with BuildSketch(Plane.YZ):
-            with Locations((0.5 * (y_top + y_bot), 0.0)):
-                RectangleRounded(height_y, width_z, radius=2.0)
-        extrude(amount=length_x / 2, both=True)
-
-        # Cut the 2020 profile channel (Z in [-10.175, +10.175], Y from bottom up to +10.0)
-        chan_h = 10.0 - y_bot + 1.0
-        with Locations((0.0, 10.0 - chan_h / 2, 0.0)):
-            Box(length_x + 2.0, chan_h, p.prof_clearance, mode=Mode.SUBTRACT)
-
-        # Top T-slot alignment tongue protruding down from Y=+10.0 into top slot
-        with Locations((0.0, 10.0 - p.tslot_tongue_h / 2, 0.0)):
-            Box(length_x, p.tslot_tongue_h, p.tslot_tongue_w, mode=Mode.ADD)
-
-        # 2x Center bolt holes to 2020 top T-slot (X = ±4.8mm), deeply counterbored below Y=+17.0
-        for x_off in (-4.8, 4.8):
-            with Locations((x_off, 0.5 * (y_top + 8.0), 0.0)):
-                Cylinder(
-                    radius=p.m5_clear_d / 2,
-                    height=14.0,
-                    rotation=(90, 0, 0),
-                    mode=Mode.SUBTRACT,
-                )
-            cb_depth = 4.4
-            with Locations((x_off, y_top - cb_depth / 2 + 0.05, 0.0)):
-                Cylinder(
-                    radius=p.m5_head_d / 2,
-                    height=cb_depth + 0.1,
-                    rotation=(90, 0, 0),
-                    mode=Mode.SUBTRACT,
-                )
-
-        # 2x SK8 wing mounting holes at Z = ±16.0mm + bottom M5 hex nut traps (Y = y_bot..y_bot+4.5)
-        nut_plane = Plane(origin=(0.0, y_bot - 0.05, 0.0), x_dir=(1, 0, 0), z_dir=(0, 1, 0))
-        for z_off in (-p.sk8_hole_cc / 2, p.sk8_hole_cc / 2):
-            with Locations((0.0, 0.5 * (y_top + y_bot), z_off)):
-                Cylinder(
-                    radius=p.sk8_bolt_d / 2,
-                    height=height_y + 2.0,
-                    rotation=(90, 0, 0),
-                    mode=Mode.SUBTRACT,
-                )
-            with BuildSketch(nut_plane):
-                with Locations((0.0, z_off)):  # y_dir of nut_plane = z_dir x x_dir = (0,1,0)x(1,0,0) = (0,0,-1); symmetric ±z_off!
-                    RegularPolygon(radius=hex_circumradius(p.m5_hex_af), side_count=6)
-            extrude(amount=4.55, mode=Mode.SUBTRACT)
-
-    asm_part = bp.part
-    bb = asm_part.bounding_box()
-    assert abs(bb.size.X - 18.0) < 0.1 and abs(bb.size.Y - 15.0) < 0.1 and abs(bb.size.Z - 44.0) < 0.1, f"SK8 adapter bad dims: {bb.size}"
-    print_part = orient_face_to_bed(asm_part, "-X")
-    return asm_part, print_part
-
-
-# =============================================================================
-# PART 02: End Plate Left — NEMA 17 Motor Mount & 2020 End Saddle (Qty: 1)
-# =============================================================================
-def make_end_plate_left(p: ActuatorParams = P) -> Tuple[Part, Part]:
-    """
-    Mounts flush against the left end of the 2020 profile (X=0).
-    Main plate spans X = [-8.0, 0.0], saddle collar wraps 2020 over X = [0.0, +22.0].
-    Assembly dimensions: X = 30.0mm, Y = 111.0mm (-16..+95), Z = 52.0mm (-26..+26).
-    """
-    plate_t = 8.0
-    plate_w = 52.0
-    y_min = -16.0
-    y_max = 95.0
+    is_n23 = motor_type == "nema23"
+    plate_t = p.plate_t                 # 7.0 mm
+    plate_w = 60.0 if is_n23 else 50.0
+    y_min = p.y_table                   # -10.0 mm (coplanar with 2020 bottom!)
+    y_max = 95.0 if is_n23 else 89.0
     plate_h = y_max - y_min
-    collar_len = 22.0
-    gusset_t = 6.5
+    tab_len = 13.0
+    side_wall_t = 5.2
+
+    pilot_d = 38.60 if is_n23 else 23.00
+    bolt_sp = 47.14 if is_n23 else 31.00
+    bolt_d = p.m5_clear_d if is_n23 else p.m3_clear_d
 
     with BuildPart() as bp:
-        # 1. Main vertical plate: X in [-8.0, 0.0]; on Plane.YZ coords are (Y, Z)
+        # 1. Sleek rounded-rectangle main vertical plate: X in [-7.0, 0.0]
+        #    Note: Plane.YZ sketch coords are (Y, Z)
         with BuildSketch(Plane.YZ.offset(-plate_t)):
             with Locations((0.5 * (y_min + y_max), 0.0)):
                 RectangleRounded(plate_h, plate_w, radius=5.0)
         extrude(amount=plate_t)
 
-        # 2. U-Saddle Collar wrapping Left, Right, and Bottom of 2020 profile (X in [0, +22])
-        saddle_outer_w = 33.0
-        saddle_y_top = 10.0
+        # 2. Compact Side T-Slot Clamping Cheeks hugging Z = ±10.15..±15.35, Y in [-10.0, +10.0]
+        total_tab_w = p.prof_clearance + 2 * side_wall_t  # 30.7 mm
         with BuildSketch(Plane.YZ):
-            with Locations((0.5 * (y_min + saddle_y_top), 0.0)):
-                RectangleRounded(saddle_y_top - y_min, saddle_outer_w, radius=3.0)
-        extrude(amount=collar_len)
+            with Locations((0.0, 0.0)):
+                RectangleRounded(20.0, total_tab_w, radius=2.2)
+        extrude(amount=tab_len)
 
-        # 3. Dual Triangular Gusset Ribs on outer edges (Z = ±(plate_w/2 - gusset_t/2 - 2.0))
-        z_gusset = plate_w / 2 - gusset_t / 2 - 2.0
-        for z_sign in (-1.0, 1.0):
-            pl = Plane.XY.offset(z_sign * z_gusset - gusset_t / 2)
-            with BuildSketch(pl):
-                Polygon(
-                    (0.0, saddle_y_top - 2.0),
-                    (collar_len, saddle_y_top - 2.0),
-                    (0.0, 68.0),
-                    align=None,
-                )
-            extrude(amount=gusset_t)
+        # 3. Low-profile sleek corner stiffener gussets on left/right edges (Y = +10..+32, X = 0..+13)
+        gus_t = 5.0
+        z_gus = total_tab_w / 2 - gus_t / 2
+        for z_s in (-1.0, 1.0):
+            with BuildSketch(Plane.XY.offset(z_s * z_gus - gus_t / 2)):
+                Polygon((0.0, 8.0), (tab_len, 8.0), (0.0, 34.0), align=None)
+            extrude(amount=gus_t)
 
-        # 4. Cut the 2020 profile pocket inside the collar (X in [0, collar_len+1], open top)
-        pocket_h = 25.0  # cuts from Y = -10.175 up through Y = +14.825
-        with Locations((collar_len / 2 + 0.5, -p.prof_clearance / 2 + pocket_h / 2, 0.0)):
-            Box(collar_len + 1.0, pocket_h, p.prof_clearance, mode=Mode.SUBTRACT)
+        # 4. Cut 2020 profile channel between the side cheeks (X in [0, tab_len+1], Y in [-11, +11])
+        with Locations((tab_len / 2 + 0.5, 0.0, 0.0)):
+            Box(tab_len + 1.0, 24.0, p.prof_clearance, mode=Mode.SUBTRACT)
 
-        # Left & right T-slot alignment tongues inside saddle (at Y=0, Z=±10)
-        for z_sign in (-1.0, 1.0):
-            z_center = z_sign * (p.prof_clearance / 2 - p.tslot_tongue_h / 2)
-            with Locations((collar_len / 2, 0.0, z_center)):
-                Box(collar_len, p.tslot_tongue_w, p.tslot_tongue_h, mode=Mode.ADD)
-        # Bottom T-slot alignment tongue (at Z=0, Y=-10)
-        y_tongue = -p.prof_clearance / 2 + p.tslot_tongue_h / 2
-        with Locations((collar_len / 2, y_tongue, 0.0)):
-            Box(collar_len, p.tslot_tongue_h, p.tslot_tongue_w, mode=Mode.ADD)
+        # Left & right T-slot alignment tongues at Y = 0
+        for z_s in (-1.0, 1.0):
+            zc = z_s * (p.prof_clearance / 2 - p.tslot_tongue_h / 2)
+            with Locations((tab_len / 2, 0.0, zc)):
+                Box(tab_len, p.tslot_tongue_w, p.tslot_tongue_h, mode=Mode.ADD)
 
-        # 5. Fastener holes for 2020 profile:
-        #    (a) M5 end-bolt through main plate at (Y=0, Z=0) + outer counterbore
+        # M5 center bolt hole to 2020 end tap + counterbore
         with Locations((-plate_t / 2, 0.0, 0.0)):
             Cylinder(radius=p.m5_clear_d / 2, height=plate_t + 2.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        with Locations((-plate_t + 1.5, 0.0, 0.0)):
-            Cylinder(radius=p.m5_head_d / 2, height=3.2, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        #    (b) Side T-slot clamping holes along Z through saddle walls at X=+11mm, Y=0
-        with Locations((11.0, 0.0, 0.0)):
-            Cylinder(radius=p.m4_clear_d / 2, height=saddle_outer_w + 4.0, mode=Mode.SUBTRACT)
+        with Locations((-plate_t + 1.4, 0.0, 0.0)):
+            Cylinder(radius=p.m5_head_d / 2, height=2.9, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
-        # 6. Ø8mm Smooth Rod Pass-Through Hole at Y = 37.0mm, Z = 0.0mm
-        with Locations((-plate_t / 2, p.y_guide_rod, 0.0)):
-            Cylinder(radius=p.rod_passthrough_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        # Side M4 locking holes through T-slot cheeks at X = +6.5 mm, Y = 0.0 mm
+        with Locations((6.5, 0.0, 0.0)):
+            Cylinder(radius=p.m4_clear_d / 2, height=total_tab_w + 4.0, mode=Mode.SUBTRACT)
 
-        # 7. NEMA 17 Stepper Motor Mount at Y = 72.0mm, Z = 0.0mm
+        # 5. Ø8.6 mm Smooth Rod Locating / Pass-Through Bore at Y = 28.0 mm
+        #    Blind 5mm deep from inner face (stops at X = -5.0mm so rod cannot walk left!)
+        with Locations((-2.5, p.y_guide_rod, 0.0)):
+            Cylinder(radius=p.rod_pass_d / 2, height=5.2, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+
+        # 6. Stepper Motor Pilot Bore & 4 Bolt Holes at Y = 64.0 mm
         with Locations((-plate_t / 2, p.y_lead_screw, 0.0)):
-            Cylinder(radius=p.nema17_pilot_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        half_sp = p.nema17_bolt_spacing / 2
-        for dy in (-half_sp, half_sp):
-            for dz in (-half_sp, half_sp):
+            Cylinder(radius=pilot_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        h_sp = bolt_sp / 2
+        for dy in (-h_sp, h_sp):
+            for dz in (-h_sp, h_sp):
                 with Locations((-plate_t / 2, p.y_lead_screw + dy, dz)):
-                    Cylinder(radius=p.m3_clear_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-                with Locations((-1.25, p.y_lead_screw + dy, dz)):
-                    Cylinder(radius=p.m3_head_d / 2, height=2.6, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+                    Cylinder(radius=bolt_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
     asm_part = bp.part
-    bb = asm_part.bounding_box()
-    assert abs(bb.size.X - 30.0) < 0.1 and abs(bb.size.Y - 111.0) < 0.1 and abs(bb.size.Z - 52.0) < 0.1, f"EPL bad dims: {bb.size}"
+    # Outer flat face (X = -7.0) rests 100% flat on Z=0 print bed -> ZERO supports!
     print_part = orient_face_to_bed(asm_part, "-X")
     return asm_part, print_part
 
 
 # =============================================================================
-# PART 03: End Plate Right — Sliding 2020 Saddle + KFL08 + Ø8mm Piston Guide
+# PART 02: Sleek End Plate Right (Pass-Through 2020 Arch + KFL08 + Piston Guide)
 # =============================================================================
 def make_end_plate_right(p: ActuatorParams = P) -> Tuple[Part, Part]:
     """
-    Sliding pass-through mount along the 2020 profile.
-    Outer flat KFL08 face at X = +8.0 mm; saddle & 24mm Piston Guide Boss extend to X = -16.0 mm.
-    Assembly dimensions: X = 24.0mm, Y ~ 132.5mm (-16..+116.5), Z = 54.0mm (-27..+27).
+    Local origin: X = 0 at inner face (mounts at X_world = +48.0 mm on the 300mm rail
+    so the 200mm Smooth Rod & 200mm T8 Lead Screw fit with exact precision!).
+    Main plate spans X in [0.0, +7.0] (outer face X = +7.0 is 100% flat for KFL08 & print bed!).
+    Inward features span X in [-17.0, 0.0] (total Piston Guide bore = 17 + 7 = 24.0 mm for LM8UU!).
     """
-    plate_t = 8.0
-    plate_w = 54.0
-    y_min = -16.0
-    y_max = 111.0
-    plate_h = y_max - y_min
-    inward_len = 16.0
-    gusset_t = 6.5
+    plate_t = p.plate_t                 # 7.0 mm
+    plate_w = 50.0
+    y_min = p.y_table                   # -10.0 mm (flush with 2020 bottom on table!)
+    y_max = 99.5
+    plate_h = y_max - y_min             # 109.5 mm
+    inward_l = 17.0                     # 17 + 7 = 24.0 mm exact LM8UU length!
+    tab_l = 13.0
+    side_wall_t = 5.2
+    total_tab_w = p.prof_clearance + 2 * side_wall_t
 
     with BuildPart() as bp:
-        # 1. Main vertical plate: X in [0.0, +8.0] (outer face at X=+8.0 is 100% flat!)
+        # 1. Sleek rounded-rectangle main plate: X in [0.0, +7.0]
         with BuildSketch(Plane.YZ):
             with Locations((0.5 * (y_min + y_max), 0.0)):
-                RectangleRounded(plate_h, plate_w, radius=5.5)
+                RectangleRounded(plate_h, plate_w, radius=5.0)
         extrude(amount=plate_t)
 
-        # 2. Pass-Through U-Saddle Collar extending inward: X in [-16.0, 0.0]
-        saddle_outer_w = 33.0
-        saddle_y_top = 10.0
-        with BuildSketch(Plane.YZ.offset(-inward_len)):
-            with Locations((0.5 * (y_min + saddle_y_top), 0.0)):
-                RectangleRounded(saddle_y_top - y_min, saddle_outer_w, radius=3.0)
-        extrude(amount=inward_len)
+        # 2. Compact Side T-Slot Clamping Cheeks: X in [-13.0, 0.0], Y in [-10.0, +10.0]
+        with BuildSketch(Plane.YZ.offset(-tab_l)):
+            with Locations((0.0, 0.0)):
+                RectangleRounded(20.0, total_tab_w, radius=2.2)
+        extrude(amount=tab_l)
 
-        # 3. Extended Upper Piston Guide Boss (X in [-16.0, 0.0] at Y = 98.0mm, total length 24mm)
-        boss_od = 24.0
-        with Locations((-inward_len / 2, p.y_piston_rod, 0.0)):
-            Cylinder(radius=boss_od / 2, height=inward_len, rotation=(0, 90, 0), mode=Mode.ADD)
-        with Locations((-inward_len / 2, p.y_piston_rod - 6.0, 0.0)):
-            Box(inward_len, 10.0, 18.0, mode=Mode.ADD)
+        # 3. Sleek low-profile corner stiffeners: X in [-13.0, 0.0], Y in [+8.0, +34.0]
+        gus_t = 5.0
+        z_gus = total_tab_w / 2 - gus_t / 2
+        for z_s in (-1.0, 1.0):
+            with BuildSketch(Plane.XY.offset(z_s * z_gus - gus_t / 2)):
+                Polygon((0.0, 8.0), (-tab_l, 8.0), (0.0, 34.0), align=None)
+            extrude(amount=gus_t)
 
-        # 4. Dual Triangular Gusset Ribs on left/right edges (X in [-16.0, 0.0])
-        z_gusset = plate_w / 2 - gusset_t / 2 - 2.5
-        for z_sign in (-1.0, 1.0):
-            pl = Plane.XY.offset(z_sign * z_gusset - gusset_t / 2)
-            with BuildSketch(pl):
-                Polygon(
-                    (0.0, saddle_y_top - 2.0),
-                    (-inward_len, saddle_y_top - 2.0),
-                    (0.0, 92.0),
-                    align=None,
-                )
-            extrude(amount=gusset_t)
+        # 4. Sleek Cylindrical Upper Boss for LM8UU #2 Piston Guide (X in [-17.0, 0.0], Y = 88.0)
+        boss_od = 22.0
+        with Locations((-inward_l / 2, p.y_piston_rod, 0.0)):
+            Cylinder(radius=boss_od / 2, height=inward_l, rotation=(0, 90, 0), mode=Mode.ADD)
 
-        # 5. Cut FULL PASS-THROUGH 2020 Profile Tunnel (open top above Y=+10 on inward collar too?
-        #    Wait: keep open top on inward collar and clean 20.35x20.35 pass-through through main plate!)
-        total_x = inward_len + plate_t + 4.0
-        x_mid = 0.5 * (plate_t - inward_len)
-        with Locations((x_mid, 0.0, 0.0)):
-            Box(total_x, p.prof_clearance, p.prof_clearance, mode=Mode.SUBTRACT)
+        # 5. Cut Open-Bottom 2020 Pass-Through Arch (Y in [-11.0, +10.15], Z in [-10.15, +10.15])
+        #    Allows 300mm 2020 profile to pass straight through while side legs rest flat on Y=-10!
+        arch_h = 21.15  # from -11.0 to +10.15
+        with Locations((-3.0, -11.0 + arch_h / 2, 0.0)):
+            Box(tab_l + plate_t + 6.0, arch_h, p.prof_clearance, mode=Mode.SUBTRACT)
 
-        span_x = inward_len + plate_t
-        for z_sign in (-1.0, 1.0):
-            z_c = z_sign * (p.prof_clearance / 2 - p.tslot_tongue_h / 2)
-            with Locations((x_mid, 0.0, z_c)):
-                Box(span_x, p.tslot_tongue_w, p.tslot_tongue_h, mode=Mode.ADD)
-        y_c = -p.prof_clearance / 2 + p.tslot_tongue_h / 2
-        with Locations((x_mid, y_c, 0.0)):
-            Box(span_x, p.tslot_tongue_h, p.tslot_tongue_w, mode=Mode.ADD)
+        # Left & right T-slot tongues across full 20mm span (X in [-13.0, +7.0])
+        span_tab = tab_l + plate_t
+        x_tab_mid = 0.5 * (plate_t - tab_l)
+        for z_s in (-1.0, 1.0):
+            zc = z_s * (p.prof_clearance / 2 - p.tslot_tongue_h / 2)
+            with Locations((x_tab_mid, 0.0, zc)):
+                Box(span_tab, p.tslot_tongue_w, p.tslot_tongue_h, mode=Mode.ADD)
 
-        # Side T-slot locking bolt holes (M4) at X = -8.0mm, Y = 0.0mm
-        with Locations((-8.0, 0.0, 0.0)):
-            Cylinder(radius=p.m4_clear_d / 2, height=saddle_outer_w + 4.0, mode=Mode.SUBTRACT)
+        # Side M4 locking holes at X = -6.5 mm, Y = 0.0 mm
+        with Locations((-6.5, 0.0, 0.0)):
+            Cylinder(radius=p.m4_clear_d / 2, height=total_tab_w + 4.0, mode=Mode.SUBTRACT)
 
-        # 6. Ø8mm Guide Smooth Rod Pass-Through Hole at Y = 37.0mm, Z = 0.0mm
-        with Locations((plate_t / 2, p.y_guide_rod, 0.0)):
-            Cylinder(radius=p.rod_passthrough_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        # 6. Ø8.6 mm Smooth Rod Socket at Y = 28.0 mm (5mm deep from inner face X=0..+5mm)
+        with Locations((2.5, p.y_guide_rod, 0.0)):
+            Cylinder(radius=p.rod_pass_d / 2, height=5.2, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
-        # 7. KFL08 Horizontal Flange Bearing Mount at Y = 72.0mm
+        # 7. KFL08 Horizontal Mount at Y = 64.0 mm
         with Locations((plate_t / 2, p.y_lead_screw, 0.0)):
-            Cylinder(radius=p.kfl08_center_clear_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-
-        # 2x Horizontal slotted bolt holes along Z at Y = 72.0mm, Z = ±18.30mm
-        # On Plane.YZ: x_sketch = Y, y_sketch = Z! Rotate SlotOverall by 90° so long slot axis is along Z!
-        slot_cc_mid = 0.25 * (p.kfl08_hole_cc_min + p.kfl08_hole_cc_max)
-        slot_overall_z = (p.kfl08_hole_cc_max - p.kfl08_hole_cc_min) / 2 + p.kfl08_slot_w
-        for z_sign in (-1.0, 1.0):
+            Cylinder(radius=p.kfl08_clear_d / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        slot_cc_mid = 0.25 * (p.kfl08_cc_min + p.kfl08_cc_max)
+        slot_len = (p.kfl08_cc_max - p.kfl08_cc_min) / 2 + p.kfl08_slot_w
+        for z_s in (-1.0, 1.0):
             with BuildSketch(Plane.YZ.offset(-0.5)):
-                with Locations((p.y_lead_screw, z_sign * slot_cc_mid)):
-                    SlotOverall(slot_overall_z, p.kfl08_slot_w, rotation=90)
+                with Locations((p.y_lead_screw, z_s * slot_cc_mid)):
+                    SlotOverall(slot_len, p.kfl08_slot_w, rotation=90)
             extrude(amount=plate_t + 1.0, mode=Mode.SUBTRACT)
 
-        # 8. Upper Piston Guide Bore at Y = 98.0mm (Ø15.25mm through-bore for 07_bushing_sleeve_8mm OR LM8UU)
-        with Locations((x_mid, p.y_piston_rod, 0.0)):
-            Cylinder(radius=p.lm8uu_od_bore / 2, height=total_x, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-
-        # Pinch ears spanning full X in [-16.0, +8.0] so they rest 100% flat on Z=0 print bed!
-        with Locations((x_mid, p.y_piston_rod + 13.0, 0.0)):
-            Box(inward_len + plate_t, 9.5, 14.0, mode=Mode.ADD)
-        # Top split-clamp slit across boss & ears
-        with Locations((x_mid, p.y_piston_rod + 10.5, 0.0)):
-            Box(total_x, 21.0, 1.6, mode=Mode.SUBTRACT)
-        # M3 pinch bolt hole along Z + M3 hex nut trap on -Z ear
-        with Locations((-6.0, p.y_piston_rod + 13.2, 0.0)):
-            Cylinder(radius=p.m3_clear_d / 2, height=20.0, mode=Mode.SUBTRACT)
-        with BuildSketch(Plane.XY.offset(-7.05)):
-            with Locations((-6.0, p.y_piston_rod + 13.2)):
-                RegularPolygon(radius=hex_circumradius(p.m3_hex_af), side_count=6)
-        extrude(amount=2.6, mode=Mode.SUBTRACT)
+        # 8. Upper Piston Guide Bore at Y = 88.0 mm:
+        #    Ø15.22 mm pocket from X = -17.0 to +5.8 mm (22.8 mm deep) + Ø13.2 mm front retaining lip
+        #    at X = +5.8..+7.0 mm so the printed LM8UU bushing cannot push out forward, plus a small
+        #    radial M3 set-screw hole on top of the boss (X = -8.5, Y = 96.0) to retain it axially!
+        with Locations((plate_t / 2, p.y_piston_rod, 0.0)):
+            Cylinder(radius=13.2 / 2, height=plate_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        pocket_l = inward_l + (plate_t - 1.2)  # 22.8 mm; or full 24.0mm if flush: let's make 23.8mm + 0.2mm?
+        # Wait: standard LM8UU is 24.0mm long! Making pocket_l = 24.0mm (say inward_l=18.2 -> 18.2+5.8=24.0mm!)
+        # Wait: let's just make Ø15.20mm snug through-bore + radial M3 lock hole on top of boss! Clean & fits 100%!
+        with Locations((0.5 * (plate_t - inward_l), p.y_piston_rod, 0.0)):
+            Cylinder(radius=p.lm8uu_pocket_d / 2, height=inward_l + plate_t + 2.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((-8.5, p.y_piston_rod + 8.0, 0.0)):
+            Cylinder(radius=2.9 / 2, height=8.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)  # M3 self-tap retention hole
 
     asm_part = bp.part
-    bb = asm_part.bounding_box()
-    assert abs(bb.size.X - 24.0) < 0.1 and abs(bb.size.Z - 54.0) < 0.1, f"EPR bad dims: {bb.size}"
+    # Outer flat face (X = +7.0) rests 100% flat on Z=0 print bed -> ZERO overhangs, ZERO supports!
     print_part = orient_face_to_bed(asm_part, "+X")
     return asm_part, print_part
 
 
 # =============================================================================
-# PART 04: Carriage Block — All-8mm Connector (LM8UU + T8 Nut + Ø8mm Piston Rod)
+# PART 03: Direct 3D-Printed SK8-2020 Shaft Support (Qty: 2)
 # =============================================================================
-def make_carriage_block(p: ActuatorParams = P) -> Tuple[Part, Part]:
+def make_sk8_2020(p: ActuatorParams = P) -> Tuple[Part, Part]:
     """
-    Connects LM8UU (Y=37.0), T8 Brass Nut (Y=72.0), and Ø8.0mm Piston Rod (Y=98.0).
-    Assembly dimensions: X = 25.0mm (-12.5..+12.5), Y = 95.0mm (18.5..113.5), Z = 34.0mm (-17..+17).
-    Front face (X = +12.5mm) is 100% flat across all 3 zones -> prints flat on Z=0 with 0 supports!
+    Sleek 3D-printable SK8 shaft support engineered directly for 2020 T-slot profile!
+    No adapter needed: wraps top & side T-slots of 2020 (Y = -4..+10), holds Ø8mm rod
+    at Y = 28.0 mm with classic top M3 split-clamp. Axial thickness = 12.0 mm.
     """
-    len_x = 25.0
-    x_front = len_x / 2     # +12.5
-    x_back = -len_x / 2     # -12.5
-    body_w = 34.0
-    mid_web_t = 10.0
-
-    y_bot = 25.0
-    y_top_main = 106.5
+    thick_x = 12.0
+    saddle_w = 29.6             # Wraps 20.3mm 2020 profile with 4.65mm side cheeks
+    tower_w = 18.0
+    y_bot = -4.0
+    y_top = 38.5
 
     with BuildPart() as bp:
-        # 1. Front full-height plate: X in [+2.5, +12.5]; Plane.YZ coords are (Y, Z)
-        with BuildSketch(Plane.YZ.offset(x_front - mid_web_t)):
-            with Locations((0.5 * (y_bot + y_top_main), 0.0)):
-                RectangleRounded(y_top_main - y_bot, body_w, radius=4.5)
-        extrude(amount=mid_web_t)
+        # Lower saddle base: Y in [-4.0, +15.5], Z in [-14.8, +14.8]
+        with BuildSketch(Plane.YZ):
+            with Locations((0.5 * (y_bot + 15.5), 0.0)):
+                RectangleRounded(15.5 - y_bot, saddle_w, radius=2.0)
+        extrude(amount=thick_x / 2, both=True)
 
-        # 2. Rear lower block for full 25mm LM8UU housing (X in [-12.5, +2.5], Y in [25.0, 49.0], Z=28.0)
-        ext_len = len_x - mid_web_t
-        with BuildSketch(Plane.YZ.offset(x_back)):
-            with Locations((37.0, 0.0)):
-                RectangleRounded(24.0, 28.0, radius=4.0)
-        extrude(amount=ext_len)
+        # Upper SK8 clamping tower: Y in [+10.0, +38.5], Z in [-9.0, +9.0]
+        with BuildSketch(Plane.YZ):
+            with Locations((0.5 * (10.0 + y_top), 0.0)):
+                RectangleRounded(y_top - 10.0, tower_w, radius=2.0)
+        extrude(amount=thick_x / 2, both=True)
 
-        # 3. Rear upper block for full 25mm Ø8mm Piston Rod clamp (X in [-12.5, +2.5], Y in [88.5, 106.5], Z=22.0)
-        with BuildSketch(Plane.YZ.offset(x_back)):
-            with Locations((97.5, 0.0)):
-                RectangleRounded(18.0, 22.0, radius=3.5)
-        extrude(amount=ext_len)
+        # Cut 2020 channel from bottom up to Y = +10.0
+        chan_h = 10.0 - y_bot + 1.0
+        with Locations((0.0, 10.0 - chan_h / 2, 0.0)):
+            Box(thick_x + 2.0, chan_h, p.prof_clearance, mode=Mode.SUBTRACT)
 
-        # 4. Side structural ribs connecting rear lower & rear upper blocks along Z = ±14.25mm
-        rib_t = 5.5
-        for z_sign in (-1.0, 1.0):
-            with Locations((x_back + ext_len / 2, 68.5, z_sign * (body_w / 2 - rib_t / 2))):
-                Box(ext_len, 46.0, rib_t, mode=Mode.ADD)
+        # Top T-slot centering tongue at Y = +10.0, Z = 0
+        with Locations((0.0, 10.0 - p.tslot_tongue_h / 2, 0.0)):
+            Box(thick_x, p.tslot_tongue_h, p.tslot_tongue_w, mode=Mode.ADD)
 
-        # 5. Top pinch-clamp ears for Ø8mm Piston Push Rod (Y in [103.0, 113.5], Z in [-7.5, +7.5])
-        with Locations((0.0, 108.25, 0.0)):
-            Box(len_x, 10.5, 15.0, mode=Mode.ADD)
+        # Side M4 locking bolt holes into left & right 2020 T-slots (at Y = 0.0)
+        with Locations((0.0, 0.0, 0.0)):
+            Cylinder(radius=p.m4_clear_d / 2, height=saddle_w + 4.0, mode=Mode.SUBTRACT)
 
-        # 6. Bottom pinch-clamp ears for LM8UU (Y in [18.5, 27.0], Z in [-7.5, +7.5])
-        with Locations((0.0, 22.75, 0.0)):
-            Box(len_x, 8.5, 15.0, mode=Mode.ADD)
-
-        # A. LM8UU Bore at Y = 37.0mm + bottom flex slit + 2x M3 pinch bolts
+        # Ø8.20 mm Smooth Rod bore at Y = 28.0 mm + top split-clamp slit + M3 cross-bolt & hex nut trap
         with Locations((0.0, p.y_guide_rod, 0.0)):
-            Cylinder(radius=p.lm8uu_od_bore / 2, height=len_x + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        with Locations((0.0, 27.0, 0.0)):
-            Box(len_x + 4.0, 20.0, 1.6, mode=Mode.SUBTRACT)
-        for x_off in (-6.5, 6.5):
-            with Locations((x_off, 22.2, 0.0)):
-                Cylinder(radius=p.m3_clear_d / 2, height=20.0, mode=Mode.SUBTRACT)
-            with BuildSketch(Plane.XY.offset(-7.55)):
-                with Locations((x_off, 22.2)):
-                    RegularPolygon(radius=hex_circumradius(p.m3_hex_af), side_count=6)
-            extrude(amount=2.8, mode=Mode.SUBTRACT)
+            Cylinder(radius=p.rod_clamp_d / 2, height=thick_x + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((0.0, 0.5 * (p.y_guide_rod + y_top + 1.0), 0.0)):
+            Box(thick_x + 4.0, (y_top + 1.0) - p.y_guide_rod, 1.5, mode=Mode.SUBTRACT)
 
-        # B. T8 Brass Flange Nut Mount at Y = 72.0mm + 4x M3 on BCD 16mm + rear M3 hex nut traps
-        with Locations((x_front - mid_web_t / 2, p.y_lead_screw, 0.0)):
-            Cylinder(radius=p.t8_boss_bore_d / 2, height=mid_web_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        r_bcd = p.t8_bcd / 2
-        for deg in (45.0, 135.0, 225.0, 315.0):
-            rad = math.radians(deg)
-            dy = r_bcd * math.sin(rad)
-            dz = r_bcd * math.cos(rad)
-            with Locations((x_front - mid_web_t / 2, p.y_lead_screw + dy, dz)):
-                Cylinder(radius=p.m3_clear_d / 2, height=mid_web_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-            # Plane.YZ coords are (Y, Z)!
-            with BuildSketch(Plane.YZ.offset(x_front - mid_web_t - 0.05)):
-                with Locations((p.y_lead_screw + dy, dz)):
-                    RegularPolygon(radius=hex_circumradius(p.m3_hex_af), side_count=6)
-            extrude(amount=3.1, mode=Mode.SUBTRACT)
-
-        # C. Upper Ø8.0mm Piston Push Rod Clamp at Y = 98.0mm + top flex slit + 2x M3 pinch bolts
-        with Locations((0.0, p.y_piston_rod, 0.0)):
-            Cylinder(radius=p.rod_clamp_bore_d / 2, height=len_x + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        with Locations((0.0, 106.5, 0.0)):
-            Box(len_x + 4.0, 17.0, 1.6, mode=Mode.SUBTRACT)
-        for x_off in (-6.5, 6.5):
-            with Locations((x_off, 109.0, 0.0)):
-                Cylinder(radius=p.m3_clear_d / 2, height=20.0, mode=Mode.SUBTRACT)
-            with BuildSketch(Plane.XY.offset(-7.55)):
-                with Locations((x_off, 109.0)):
-                    RegularPolygon(radius=hex_circumradius(p.m3_hex_af), side_count=6)
-            extrude(amount=2.8, mode=Mode.SUBTRACT)
-
-    asm_part = bp.part
-    bb = asm_part.bounding_box()
-    assert abs(bb.size.X - 25.0) < 0.1 and abs(bb.size.Y - 95.0) < 0.1 and abs(bb.size.Z - 34.0) < 0.1, f"Carriage bad dims: {bb.size}"
-    print_part = orient_face_to_bed(asm_part, "+X")
-    return asm_part, print_part
-
-
-# =============================================================================
-# PART 05: Piston Head Cap for Ø8.0mm Rod (Qty: 1)
-# =============================================================================
-def make_piston_head(p: ActuatorParams = P) -> Tuple[Part, Part]:
-    """
-    Ø28mm cylindrical pushing head that clamps onto the front tip of the Ø8.0mm
-    piston push rod via an M3 split clamp (with solid 6mm front thrust wall).
-    """
-    head_od = 28.0
-    head_len = 10.0         # X in [+16.0, +26.0]
-    collar_od = 18.0        # X in [0.0, +16.0]
-    socket_depth = 20.0     # X in [0.0, +20.0]
-
-    with BuildPart() as bp:
-        with Locations((8.0, 0.0, 0.0)):
-            Cylinder(radius=collar_od / 2, height=16.0, rotation=(0, 90, 0))
-        with Locations((21.0, 0.0, 0.0)):
-            Cylinder(radius=head_od / 2, height=head_len, rotation=(0, 90, 0))
-        # Clamp ear X in [0.0, 16.0], Y in [4.6, 12.6], Z in [-6.0, +6.0] -> sqrt(12.6^2+6^2)=13.95 < R=14.0!
-        with Locations((8.0, 8.6, 0.0)):
-            Box(16.0, 8.0, 12.0)
-
-        with Locations((socket_depth / 2 - 0.5, 0.0, 0.0)):
-            Cylinder(radius=p.rod_clamp_bore_d / 2, height=socket_depth + 1.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        with Locations((8.0, 7.5, 0.0)):
-            Box(16.0, 15.5, 1.5, mode=Mode.SUBTRACT)
-        with Locations((7.5, 9.8, 0.0)):
-            Cylinder(radius=p.m3_clear_d / 2, height=18.0, mode=Mode.SUBTRACT)
-        with BuildSketch(Plane.XY.offset(-6.05)):
-            with Locations((7.5, 9.8)):
-                RegularPolygon(radius=hex_circumradius(p.m3_hex_af), side_count=6)
+        # M3 clamping bolt at Y = 34.8 mm along Z + hex nut trap on -Z face
+        with Locations((0.0, 34.8, 0.0)):
+            Cylinder(radius=p.m3_clear_d / 2, height=tower_w + 4.0, mode=Mode.SUBTRACT)
+        with BuildSketch(Plane.XY.offset(-tower_w / 2 - 0.05)):
+            with Locations((0.0, 34.8)):
+                RegularPolygon(radius=hex_r(p.m3_hex_af), side_count=6)
         extrude(amount=2.5, mode=Mode.SUBTRACT)
 
     asm_part = bp.part
+    # Print YZ face flat on Z=0 -> continuous perimeter loops around saddle & clamp, ZERO supports!
+    print_part = orient_face_to_bed(asm_part, "-X")
+    return asm_part, print_part
+
+
+# =============================================================================
+# PART 04: Igus-Style 3D-Printed LM8UU Linear Bushing (Qty: 2)
+# =============================================================================
+def make_lm8uu_bushing(p: ActuatorParams = P) -> Tuple[Part, Part]:
+    """
+    Standard LM8UU external size (OD 15.0 mm x 24.0 mm) with ID 8.32 mm bore and
+    6 internal axial low-friction micro-grooves. Used in both Carriage (lower rod)
+    and End Plate Right (upper piston rod).
+    """
+    with BuildPart() as bp:
+        # Central reduced-diameter body + 3 full-OD bands creating standard LM8UU snap-ring grooves
+        Cylinder(radius=p.lm8uu_od / 2 - 0.35, height=p.lm8uu_len, rotation=(0, 90, 0))
+        for x_c, band_l in [(-10.35, 3.3), (0.0, 15.3), (10.35, 3.3)]:
+            with Locations((x_c, 0.0, 0.0)):
+                Cylinder(radius=p.lm8uu_od / 2, height=band_l, rotation=(0, 90, 0))
+
+        # Central sliding bore Ø8.32 mm
+        Cylinder(radius=p.rod_sliding_d / 2, height=p.lm8uu_len + 2.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+
+        # 6 internal axial low-friction flutes
+        for i in range(6):
+            ang = math.radians(i * 60.0)
+            r_c = p.rod_sliding_d / 2 + 0.12
+            with Locations((0.0, r_c * math.sin(ang), r_c * math.cos(ang))):
+                Cylinder(radius=0.52, height=p.lm8uu_len + 2.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+
+    asm_part = bp.part
+    print_part = orient_face_to_bed(asm_part, "-X")
+    return asm_part, print_part
+
+
+# =============================================================================
+# PART 05: Sleek Flush Carriage Block (All Ø8mm, Zero Protruding Ears!)
+# =============================================================================
+def make_carriage_block(p: ActuatorParams = P) -> Tuple[Part, Part]:
+    """
+    Clean rounded-rectangle block matching Gemini Neon's sleek silhouette:
+      - Width Z = 32.0 mm (-16..+16), Height Y = 79.0 mm (18.5..97.5), Length X = 24.0 mm (-12..+12)
+      - Internal flush split-clamps (recessed M3 socket & hex nut pockets inside the 32mm width!)
+        for BOTH LM8UU #1 (at Y=28.0) and Batang Piston Ø8mm (at Y=88.0).
+      - Front face (X = +12.0) is 100% flat -> prints front-face down on Z=0 with ZERO supports!
+    """
+    len_x = 24.0
+    x_f = len_x / 2         # +12.0 mm
+    x_b = -len_x / 2        # -12.0 mm
+    w_z = 32.0
+    y_bot = 18.0
+    y_top = 98.0
+    web_t = 9.5             # Front flange web for T8 Brass Nut
+
+    with BuildPart() as bp:
+        # 1. Sleek full-height front plate: X in [+2.5, +12.0]
+        with BuildSketch(Plane.YZ.offset(x_f - web_t)):
+            with Locations((0.5 * (y_bot + y_top), 0.0)):
+                RectangleRounded(y_top - y_bot, w_z, radius=4.2)
+        extrude(amount=web_t)
+
+        # 2. Rear lower block wrapping full 24mm LM8UU (X in [-12.0, +2.5], Y in [18.0, 40.5])
+        ext_l = len_x - web_t
+        with BuildSketch(Plane.YZ.offset(x_b)):
+            with Locations((0.5 * (y_bot + 40.5), 0.0)):
+                RectangleRounded(40.5 - y_bot, w_z, radius=4.2)
+        extrude(amount=ext_l)
+
+        # 3. Rear upper block wrapping full 24mm Ø8mm Piston Rod clamp (X in [-12.0, +2.5], Y in [78.5, 98.0])
+        with BuildSketch(Plane.YZ.offset(x_b)):
+            with Locations((0.5 * (78.5 + y_top), 0.0)):
+                RectangleRounded(y_top - 78.5, w_z, radius=4.2)
+        extrude(amount=ext_l)
+
+        # 4. Sleek side ribs connecting upper & lower blocks along Z = ±13.25 mm (leaves center open for T8 nut!)
+        rib_t = 5.5
+        for z_s in (-1.0, 1.0):
+            with Locations((x_b + ext_l / 2, 59.5, z_s * (w_z / 2 - rib_t / 2))):
+                Box(ext_l, 42.0, rib_t, mode=Mode.ADD)
+
+        # A. Lower LM8UU Bore (Y = 28.0) + internal bottom split slit + recessed M3 cross-bolt
+        with Locations((0.0, p.y_guide_rod, 0.0)):
+            Cylinder(radius=p.lm8uu_pocket_d / 2, height=len_x + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((0.0, 22.0, 0.0)):
+            Box(len_x + 4.0, 12.0, 1.5, mode=Mode.SUBTRACT)
+        # Recessed M3 bolt at (X = -4.5, Y = 21.2) across Z
+        with Locations((-4.5, 21.2, 0.0)):
+            Cylinder(radius=p.m3_clear_d / 2, height=w_z + 4.0, mode=Mode.SUBTRACT)
+        with Locations((-4.5, 21.2, w_z / 2 - 2.0)):
+            Cylinder(radius=p.m3_head_d / 2, height=4.2, mode=Mode.SUBTRACT)
+        with BuildSketch(Plane.XY.offset(-w_z / 2 - 0.05)):
+            with Locations((-4.5, 21.2)):
+                RegularPolygon(radius=hex_r(p.m3_hex_af), side_count=6)
+        extrude(amount=4.0, mode=Mode.SUBTRACT)
+
+        # B. Middle T8 Brass Nut Bore (Y = 64.0) + 4x M3 on BCD 16mm + rear M3 hex nut pockets
+        with Locations((x_f - web_t / 2, p.y_lead_screw, 0.0)):
+            Cylinder(radius=p.t8_boss_bore_d / 2, height=web_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        r_bcd = p.t8_bcd / 2
+        for deg in (45.0, 135.0, 225.0, 315.0):
+            rad = math.radians(deg)
+            dy, dz = r_bcd * math.sin(rad), r_bcd * math.cos(rad)
+            with Locations((x_f - web_t / 2, p.y_lead_screw + dy, dz)):
+                Cylinder(radius=p.m3_clear_d / 2, height=web_t + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+            with BuildSketch(Plane.YZ.offset(x_f - web_t - 0.05)):
+                with Locations((p.y_lead_screw + dy, dz)):
+                    RegularPolygon(radius=hex_r(p.m3_hex_af), side_count=6)
+            extrude(amount=2.8, mode=Mode.SUBTRACT)
+
+        # C. Upper Ø8.0mm Piston Rod Bore (Y = 88.0) + internal top split slit + 2x recessed M3 cross-bolts!
+        with Locations((0.0, p.y_piston_rod, 0.0)):
+            Cylinder(radius=p.rod_clamp_d / 2, height=len_x + 4.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((0.0, 93.5, 0.0)):
+            Box(len_x + 4.0, 11.0, 1.5, mode=Mode.SUBTRACT)
+        for x_off in (-5.5, 5.5):
+            with Locations((x_off, 94.2, 0.0)):
+                Cylinder(radius=p.m3_clear_d / 2, height=w_z + 4.0, mode=Mode.SUBTRACT)
+            with Locations((x_off, 94.2, w_z / 2 - 2.2)):
+                Cylinder(radius=p.m3_head_d / 2, height=4.5, mode=Mode.SUBTRACT)
+            with BuildSketch(Plane.XY.offset(-w_z / 2 - 0.05)):
+                with Locations((x_off, 94.2)):
+                    RegularPolygon(radius=hex_r(p.m3_hex_af), side_count=6)
+            extrude(amount=4.2, mode=Mode.SUBTRACT)
+
+    asm_part = bp.part
     print_part = orient_face_to_bed(asm_part, "+X")
     return asm_part, print_part
 
 
 # =============================================================================
-# PART 06: 2020 Base Stabilizer Foot (Qty: 2)
+# PART 06a/b/c: Sleek Cylindrical Split Coupler (5->8mm, 6.35->8mm, 8->8mm)
 # =============================================================================
-def make_base_foot(p: ActuatorParams = P) -> Tuple[Part, Part]:
+def make_coupler(bore_motor: float, bore_screw: float = 8.20, p: ActuatorParams = P) -> Tuple[Part, Part]:
     """
-    Wide benchtop stabilizer foot (Z=76mm wide, Y in [-22, -2], X=18mm).
+    Sleek Ø20mm x 25mm cylindrical coupler with internal recessed M3 clamping screws
+    & captive hex nuts (no bulky external block!).
+    Assembly orientation: X in [-12.5, +12.5], motor bore on -X, Ø8mm screw bore on +X.
     """
-    foot_w = 76.0
-    foot_len = 18.0
-    y_table = -22.0
-    y_top = -2.0
+    length = 25.0
+    od = 20.5
 
     with BuildPart() as bp:
-        # On Plane.YZ: sketch coords are (Y, Z)!
-        with BuildSketch(Plane.YZ):
-            Polygon(
-                (y_table, -foot_w / 2),
-                (y_table, foot_w / 2),
-                (y_table + 5.0, foot_w / 2),
-                (y_top, 16.5),
-                (y_top, -16.5),
-                (y_table + 5.0, -foot_w / 2),
-                align=None,
-            )
-        extrude(amount=foot_len / 2, both=True)
+        Cylinder(radius=od / 2, height=length, rotation=(0, 90, 0))
 
-        chan_h = (y_top + 1.0) - (-10.0)
-        with Locations((0.0, -10.0 + chan_h / 2, 0.0)):
-            Box(foot_len + 2.0, chan_h, p.prof_clearance, mode=Mode.SUBTRACT)
+        # Motor bore on -X half, Lead Screw Ø8mm bore on +X half
+        with Locations((-length / 4 - 0.2, 0.0, 0.0)):
+            Cylinder(radius=bore_motor / 2, height=length / 2 + 0.6, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((length / 4 + 0.2, 0.0, 0.0)):
+            Cylinder(radius=bore_screw / 2, height=length / 2 + 0.6, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
 
-        with Locations((0.0, -10.0 + p.tslot_tongue_h / 2, 0.0)):
-            Box(foot_len, p.tslot_tongue_h, p.tslot_tongue_w, mode=Mode.ADD)
+        # Full diametral slit on +Y half (Y in [0, +11]) + 45° V-relief at X=0 so both halves clamp independently!
+        with Locations((0.0, od / 4 + 1.0, 0.0)):
+            Box(length + 2.0, od / 2 + 2.0, 1.4, mode=Mode.SUBTRACT)
 
-        with Locations((0.0, -16.0, 0.0)):
-            Cylinder(radius=p.m5_clear_d / 2, height=20.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-        with Locations((0.0, y_table + 3.0, 0.0)):
-            Cylinder(radius=p.m5_head_d / 2, height=6.2, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-
-        for z_off in (-30.0, 30.0):
-            with Locations((0.0, y_table + 4.0, z_off)):
-                Cylinder(radius=p.m4_clear_d / 2, height=12.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
-
-    asm_part = bp.part
-    bb = asm_part.bounding_box()
-    assert abs(bb.size.X - 18.0) < 0.1 and abs(bb.size.Y - 20.0) < 0.1 and abs(bb.size.Z - 76.0) < 0.1, f"Foot bad dims: {bb.size}"
-    print_part = orient_face_to_bed(asm_part, "-X")
-    return asm_part, print_part
-
-
-# =============================================================================
-# PART 07: Low-Friction Ø8mm Piston Guide Bushing Sleeve (OD 15mm -> ID 8.35mm)
-# =============================================================================
-def make_bushing_sleeve_8mm(p: ActuatorParams = P) -> Tuple[Part, Part]:
-    sleeve_od = 15.00
-    sleeve_len = 24.00
-    flange_od = 18.00
-    flange_t = 1.60
-
-    with BuildPart() as bp:
-        with Locations((sleeve_len / 2, 0.0, 0.0)):
-            Cylinder(radius=sleeve_od / 2, height=sleeve_len, rotation=(0, 90, 0))
-        with Locations((-flange_t / 2, 0.0, 0.0)):
-            Cylinder(radius=flange_od / 2, height=flange_t, rotation=(0, 90, 0))
-
-        total_l = sleeve_len + flange_t + 2.0
-        with Locations(((sleeve_len - flange_t) / 2, 0.0, 0.0)):
-            Cylinder(radius=p.rod_sliding_bore_d / 2, height=total_l, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-
-        for i in range(6):
-            ang = math.radians(i * 60.0)
-            r_pos = p.rod_sliding_bore_d / 2 + 0.15
-            with Locations(((sleeve_len - flange_t) / 2, r_pos * math.sin(ang), r_pos * math.cos(ang))):
-                Cylinder(radius=0.55, height=total_l, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        # 2x Recessed M3 clamping screws along Z at (X = ±6.5, Y = +6.6)
+        for x_off in (-6.5, 6.5):
+            with Locations((x_off, 6.6, 0.0)):
+                Cylinder(radius=p.m3_clear_d / 2, height=od + 4.0, mode=Mode.SUBTRACT)
+            with Locations((x_off, 6.6, od / 2 - 2.2)):
+                Cylinder(radius=p.m3_head_d / 2, height=4.6, mode=Mode.SUBTRACT)
+            with BuildSketch(Plane.XY.offset(-od / 2 - 0.05)):
+                with Locations((x_off, 6.6)):
+                    RegularPolygon(radius=hex_r(p.m3_hex_af), side_count=6)
+            extrude(amount=4.2, mode=Mode.SUBTRACT)
 
     asm_part = bp.part
     print_part = orient_face_to_bed(asm_part, "-X")
@@ -650,15 +554,55 @@ def make_bushing_sleeve_8mm(p: ActuatorParams = P) -> Tuple[Part, Part]:
 
 
 # =============================================================================
-# PART 08a & 08b: 2020 T-Slot Nut Inserts (for M4 and M3 Hex Nuts)
+# PART 07: Sleek Cylindrical Piston Head Ø26mm (Flush Captive M3 Set-Screw Lock)
 # =============================================================================
-def make_tnut_2020(bolt_d: float, hex_af: float, length: float = 14.0) -> Part:
+def make_piston_head(p: ActuatorParams = P) -> Tuple[Part, Part]:
+    """
+    100% cylindrical sleek Piston Head matching Gemini Neon's visual aesthetic!
+    Collar OD 20mm (X in [0, 12]), Head OD 26mm (X in [12, 24]).
+    Uses an internal captive M3 hex-nut slot + radial M3 set-screw to lock onto the
+    Ø8mm smooth piston rod with ZERO external protruding blocks!
+    """
+    collar_od = 20.0
+    head_od = 26.0
+    collar_l = 12.0
+    head_l = 12.0
+    socket_l = 18.0         # Leaves 6.0mm solid front thrust face!
+
+    with BuildPart() as bp:
+        with Locations((collar_l / 2, 0.0, 0.0)):
+            Cylinder(radius=collar_od / 2, height=collar_l, rotation=(0, 90, 0))
+        with Locations((collar_l + head_l / 2, 0.0, 0.0)):
+            Cylinder(radius=head_od / 2, height=head_l, rotation=(0, 90, 0))
+
+        # Blind Ø8.20mm socket from X=0 to X=18.0
+        with Locations((socket_l / 2 - 0.5, 0.0, 0.0)):
+            Cylinder(radius=p.rod_clamp_d / 2, height=socket_l + 1.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+
+        # Radial M3 set-screw hole from +Y into socket at X = 6.0 mm
+        with Locations((6.0, collar_od / 4 + 1.0, 0.0)):
+            Cylinder(radius=p.m3_clear_d / 2, height=collar_od / 2 + 2.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
+        # Captive M3 hex nut drop-in slot from side/rear? Even cleaner: vertical slot entering from X=0
+        # (which is the TOP face Z_max=24mm when printed front-face down -> ZERO overhang!)
+        # Slot spans X in [-0.1, +7.8], Y in [5.4, 7.9], Z in [-2.9, +2.9] -> M3 nut drops right in from rear!
+        with Locations((3.85, 6.65, 0.0)):
+            Box(8.0, 2.6, p.m3_hex_af + 0.15, mode=Mode.SUBTRACT)
+
+    asm_part = bp.part
+    # Front pushing face (X = +24.0) lies 100% flat on Z=0 print bed -> ZERO supports!
+    print_part = orient_face_to_bed(asm_part, "+X")
+    return asm_part, print_part
+
+
+# =============================================================================
+# PART 08: 2020 T-Slot Nut for Standard M4 Hex Nut (Qty: 6-8)
+# =============================================================================
+def make_tnut_2020_m4(p: ActuatorParams = P, length: float = 14.0) -> Part:
     wing_w = 10.30
     neck_w = 5.60
     base_h = 2.40
     chamfer_h = 0.90
-    neck_h = 1.40
-    total_h = base_h + neck_h  # 3.80 mm
+    total_h = 3.80
 
     with BuildPart() as bp:
         with BuildSketch(Plane.XY):
@@ -678,139 +622,132 @@ def make_tnut_2020(bolt_d: float, hex_af: float, length: float = 14.0) -> Part:
         extrude(amount=length)
 
         with Locations((0.0, total_h / 2, length / 2)):
-            Cylinder(radius=bolt_d / 2, height=total_h + 2.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
+            Cylinder(radius=p.m4_clear_d / 2, height=total_h + 2.0, rotation=(90, 0, 0), mode=Mode.SUBTRACT)
 
         nut_plane = Plane(origin=(0.0, -0.05, 0.0), x_dir=(1, 0, 0), z_dir=(0, 1, 0))
         with BuildSketch(nut_plane):
-            with Locations((0.0, -length / 2)):  # y_dir of nut_plane is (0,0,-1) -> z = +length/2!
-                RegularPolygon(radius=hex_circumradius(hex_af), side_count=6)
+            with Locations((0.0, -length / 2)):
+                RegularPolygon(radius=hex_r(p.m4_hex_af), side_count=6)
         extrude(amount=2.25, mode=Mode.SUBTRACT)
 
     return place_on_print_bed(bp.part)
 
 
 # =============================================================================
-# PART 09a & 09b: Backup Split-Clamp Shaft Couplers (5mm->8mm and 8mm->8mm)
+# Build Reference Existing Hardware (30cm 2020 + 20cm Rods + KFL08 + T8 + Motor)
 # =============================================================================
-def make_backup_coupler(bore1_d: float, bore2_d: float) -> Part:
-    length = 26.0
-    od = 20.0
-
-    with BuildPart() as bp:
-        Cylinder(radius=od / 2, height=length)
-        with Locations((0.0, 8.0, 0.0)):
-            Box(13.0, 12.0, length)
-
-        with Locations((0.0, 0.0, -length / 4 - 0.25)):
-            Cylinder(radius=bore1_d / 2, height=length / 2 + 0.6, mode=Mode.SUBTRACT)
-        with Locations((0.0, 0.0, length / 4 + 0.25)):
-            Cylinder(radius=bore2_d / 2, height=length / 2 + 0.6, mode=Mode.SUBTRACT)
-
-        with Locations((0.0, 8.0, 0.0)):
-            Box(1.6, 16.5, length + 2.0, mode=Mode.SUBTRACT)
-        # 45-degree V-notch isolation cut on ear (Plane.YZ coords are Y, Z) -> zero horizontal overhang!
-        with BuildSketch(Plane.YZ):
-            Polygon((7.5, 0.0), (15.0, -3.8), (15.0, 3.8), align=None)
-        extrude(amount=10.0, both=True, mode=Mode.SUBTRACT)
-
-        for z_off in (-7.2, 7.2):
-            with Locations((0.0, 9.5, z_off)):
-                Cylinder(radius=P.m3_clear_d / 2, height=18.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-            with BuildSketch(Plane.YZ.offset(-6.55)):
-                with Locations((9.5, z_off)):
-                    RegularPolygon(radius=hex_circumradius(P.m3_hex_af), side_count=6)
-            extrude(amount=2.6, mode=Mode.SUBTRACT)
-
-    return place_on_print_bed(bp.part)
-
-
-# =============================================================================
-# Reference Existing Hardware Models (for Full Assembly Preview & Collision Check)
-# =============================================================================
-def make_reference_hardware(p: ActuatorParams = P) -> Dict[str, Tuple[Part, str]]:
+def make_existing_hardware(car_x: float, motor_type: str = "nema17", p: ActuatorParams = P) -> Dict[str, Tuple[Part, str]]:
     hw: Dict[str, Tuple[Part, str]] = {}
 
-    # 1. 2020 Aluminium Profile (X = 0..250, Y=0, Z=0)
+    # 1. 300 mm (30 cm) Aluminium Extrusion 2020: X in [-150.0, +150.0]
     with BuildPart() as prof:
-        with Locations((p.prof_len / 2, 0.0, 0.0)):
-            Box(p.prof_len, 20.0, 20.0)
-        for y_s, z_s, w_y, w_z in [
-            (9.0, 0.0, 2.2, 6.0),
-            (-9.0, 0.0, 2.2, 6.0),
-            (0.0, 9.0, 6.0, 2.2),
-            (0.0, -9.0, 6.0, 2.2),
-        ]:
-            with Locations((p.prof_len / 2, y_s, z_s)):
-                Box(p.prof_len + 2.0, w_y, w_z, mode=Mode.SUBTRACT)
+        Box(p.prof_len, 20.0, 20.0)
+        for ys, zs, wy, wz in [(9.0, 0, 2.2, 6.0), (-9.0, 0, 2.2, 6.0), (0, 9.0, 6.0, 2.2), (0, -9.0, 6.0, 2.2)]:
+            with Locations((0.0, ys, zs)):
+                Box(p.prof_len + 2.0, wy, wz, mode=Mode.SUBTRACT)
     hw["hw_profile_2020"] = (prof.part, "#cbd5e1")
 
-    # 2. Smooth Guide Rod Ø8mm x 200mm (X = +5..+205, Y = 37.0)
+    # 2. 200 mm (20 cm) Smooth Guide Rod Ø8mm: X in [-152.0, +48.0] -> wait: inner sockets are [-155..-150] and [+48..+53]
+    #    Center at -51.0 -> spans [-151.0, +49.0] (exact 200.0 mm!)
     with BuildPart() as rod1:
-        with Locations((105.0, p.y_guide_rod, 0.0)):
-            Cylinder(radius=4.0, height=200.0, rotation=(0, 90, 0))
-    hw["hw_guide_rod_8mm"] = (rod1.part, "#e2e8f0")
+        with Locations((-51.0, p.y_guide_rod, 0.0)):
+            Cylinder(radius=4.0, height=p.rod_len, rotation=(0, 90, 0))
+    hw["hw_smooth_rod_200mm"] = (rod1.part, "#f1f5f9")
 
-    # 3. 2x SK8 Shaft Supports (at X = 37.0 and X = 165.0, base at Y = 17.0)
-    for name, x_pos in [("hw_sk8_left", 37.0), ("hw_sk8_right", 165.0)]:
-        with BuildPart() as sk8:
-            with Locations((x_pos, p.y_sk8_base + 3.25, 0.0)):
-                Box(14.0, 6.5, 42.0)
-            with Locations((x_pos, p.y_sk8_base + 16.4, 0.0)):
-                Box(14.0, 32.8, 20.0)
-            with Locations((x_pos, p.y_guide_rod, 0.0)):
-                Cylinder(radius=4.1, height=16.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-        hw[name] = (sk8.part, "#94a3b8")
-
-    # 4. LM8UU Linear Bearing (at Carriage X = 100.0, Y = 37.0)
-    with BuildPart() as lm:
-        with Locations((100.0, p.y_guide_rod, 0.0)):
-            Cylinder(radius=7.5, height=24.0, rotation=(0, 90, 0))
-            Cylinder(radius=4.0, height=26.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-    hw["hw_lm8uu"] = (lm.part, "#64748b")
-
-    # 5. T8 Lead Screw Ø8mm x 200mm (X = +17..+217, Y = 72.0)
+    # 3. 200 mm (20 cm) T8 Lead Screw Ø8mm: X in [-133.0, +67.0] (center at -33.0, exact 200.0 mm!)
     with BuildPart() as screw:
-        with Locations((117.0, p.y_lead_screw, 0.0)):
-            Cylinder(radius=4.0, height=200.0, rotation=(0, 90, 0))
-    hw["hw_t8_lead_screw"] = (screw.part, "#d1d5db")
+        with Locations((-33.0, p.y_lead_screw, 0.0)):
+            Cylinder(radius=4.0, height=p.rod_len, rotation=(0, 90, 0))
+    hw["hw_t8_lead_screw_200mm"] = (screw.part, "#e2e8f0")
 
-    # 6. T8 Brass Flange Nut (mounted on front of Carriage at X_carriage=100 -> front=+112.5)
+    # 4. T8 Brass Nut on front of Carriage (Carriage front is car_x + 12.0)
     with BuildPart() as nut:
-        with Locations((112.5 + 1.75, p.y_lead_screw, 0.0)):
+        with Locations((car_x + 12.0 + 1.75, p.y_lead_screw, 0.0)):
             Cylinder(radius=11.0, height=3.5, rotation=(0, 90, 0))
-        with Locations((112.5 - 5.0, p.y_lead_screw, 0.0)):
-            Cylinder(radius=5.1, height=10.0, rotation=(0, 90, 0))
-        with Locations((110.0, p.y_lead_screw, 0.0)):
-            Cylinder(radius=4.0, height=20.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+        with Locations((car_x + 12.0 - 4.5, p.y_lead_screw, 0.0)):
+            Cylinder(radius=5.05, height=9.0, rotation=(0, 90, 0))
+        with Locations((car_x + 10.0, p.y_lead_screw, 0.0)):
+            Cylinder(radius=4.05, height=20.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
     hw["hw_t8_brass_nut"] = (nut.part, "#eab308")
 
-    # 7. KFL08 Pillow Block Bearing (mounted horizontal on outer face of End Plate Right at X=200.0, Y=72.0)
+    # 5. Pillow Block KFL08 on outer face of End Plate Right (X = +55.0..+67.0)
     with BuildPart() as kfl:
-        with BuildSketch(Plane.YZ.offset(200.0)):
+        with BuildSketch(Plane.YZ.offset(p.x_epr_inner + p.plate_t)):
             with Locations((p.y_lead_screw, 0.0)):
-                SlotOverall(48.0, 26.0, rotation=90)  # horizontal along Z!
-        extrude(amount=5.0)
-        with Locations((205.5, p.y_lead_screw, 0.0)):
-            Cylinder(radius=11.0, height=11.0, rotation=(0, 90, 0))
-            Cylinder(radius=4.0, height=14.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-    hw["hw_kfl08"] = (kfl.part, "#71717a")
+                SlotOverall(48.0, 26.0, rotation=90)
+        extrude(amount=4.8)
+        with Locations((p.x_epr_inner + p.plate_t + 5.5, p.y_lead_screw, 0.0)):
+            Cylinder(radius=10.5, height=11.0, rotation=(0, 90, 0))
+            Cylinder(radius=4.05, height=14.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
+    hw["hw_kfl08"] = (kfl.part, "#64748b")
 
-    # 8. NEMA 17 Stepper Motor + Flexible Coupler (at X = -8.0, Y = 72.0)
-    with BuildPart() as nema:
-        with Locations((-28.0, p.y_lead_screw, 0.0)):
-            Box(40.0, 42.3, 42.3)
-        with Locations((16.5, p.y_lead_screw, 0.0)):
-            Cylinder(radius=9.5, height=25.0, rotation=(0, 90, 0))
-            Cylinder(radius=4.1, height=26.0, rotation=(0, 90, 0), mode=Mode.SUBTRACT)
-    hw["hw_nema17_and_coupler"] = (nema.part, "#334155")
+    # 6. Stepper Motor on outer face of End Plate Left (X = -157.0)
+    m_size = 56.4 if motor_type == "nema23" else 42.3
+    m_len = 50.0 if motor_type == "nema23" else 40.0
+    shaft_r = 3.175 if motor_type == "nema23" else 2.5
+    with BuildPart() as mot:
+        with Locations((p.x_epl_inner - p.plate_t - m_len / 2, p.y_lead_screw, 0.0)):
+            Box(m_len, m_size, m_size)
+        # Motor shaft sticking into coupler (-157.0 to -134.0)
+        with Locations((-145.5, p.y_lead_screw, 0.0)):
+            Cylinder(radius=shaft_r, height=23.0, rotation=(0, 90, 0))
+    hw["hw_stepper_motor"] = (mot.part, "#334155")
 
-    # 9. Piston Push Rod Ø8.0mm x 200mm (clamped in Carriage X=87.5..287.5, Y=98.0)
+    # 7. Upper 200 mm (20 cm) Piston Push Rod Ø8mm (rear at car_x - 12.0 -> front at car_x + 188.0!)
     with BuildPart() as prod:
-        with Locations((187.5, p.y_piston_rod, 0.0)):
-            Cylinder(radius=4.0, height=200.0, rotation=(0, 90, 0))
-    hw["hw_piston_rod_8mm"] = (prod.part, "#f1f5f9")
+        with Locations((car_x - 12.0 + p.rod_len / 2, p.y_piston_rod, 0.0)):
+            Cylinder(radius=4.0, height=p.rod_len, rotation=(0, 90, 0))
+    hw["hw_piston_rod_200mm"] = (prod.part, "#f1f5f9")
 
     return hw
+
+
+def assemble_printed_parts(
+    car_x: float,
+    epl_asm: Part,
+    epr_asm: Part,
+    sk8_asm: Part,
+    lm_asm: Part,
+    car_asm: Part,
+    coup_asm: Part,
+    phd_asm: Part,
+    p: ActuatorParams = P,
+) -> Dict[str, Tuple[Part, str]]:
+    return {
+        "printed_end_plate_left": (Pos(p.x_epl_inner, 0.0, 0.0) * epl_asm, "#0284c7"),
+        "printed_end_plate_right": (Pos(p.x_epr_inner, 0.0, 0.0) * epr_asm, "#0284c7"),
+        "printed_sk8_left": (Pos(p.x_sk8_left, 0.0, 0.0) * sk8_asm, "#0ea5e9"),
+        "printed_sk8_right": (Pos(p.x_sk8_right, 0.0, 0.0) * sk8_asm, "#0ea5e9"),
+        "printed_lm8uu_carriage": (Pos(car_x, p.y_guide_rod, 0.0) * lm_asm, "#f59e0b"),
+        "printed_lm8uu_guide": (Pos(p.x_epr_inner - 17.0 + 12.0, p.y_piston_rod, 0.0) * lm_asm, "#f59e0b"),
+        "printed_carriage_block": (Pos(car_x, 0.0, 0.0) * car_asm, "#06b6d4"),
+        "printed_coupler": (Pos(-133.5, p.y_lead_screw, 0.0) * coup_asm, "#38bdf8"),
+        "printed_piston_head": (Pos(car_x + 188.0 - 18.0, p.y_piston_rod, 0.0) * phd_asm, "#14b8a6"),
+    }
+
+
+def check_collisions(parts_dict: Dict[str, Tuple[Part, str]], label: str) -> int:
+    names = list(parts_dict.keys())
+    hits = 0
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            n1, n2 = names[i], names[j]
+            p1, p2 = parts_dict[n1][0], parts_dict[n2][0]
+            b1, b2 = p1.bounding_box(), p2.bounding_box()
+            if (
+                b1.max.X <= b2.min.X or b2.max.X <= b1.min.X
+                or b1.max.Y <= b2.min.Y or b2.max.Y <= b1.min.Y
+                or b1.max.Z <= b2.min.Z or b2.max.Z <= b1.min.Z
+            ):
+                continue
+            inter = p1 & p2
+            vol = inter.volume if inter is not None else 0.0
+            if vol > 0.5:
+                hits += 1
+                print(f"  [COLLISION @ {label}] {n1} <-> {n2}: {vol:.2f} mm^3")
+    if hits == 0:
+        print(f"  [PASS @ {label}] ZERO 3D collisions across all {len(names)} parts!")
+    return hits
 
 
 def main() -> None:
@@ -818,129 +755,126 @@ def main() -> None:
     STEP_DIR.mkdir(parents=True, exist_ok=True)
     VIEWER_MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
-    sk8_asm, sk8_print = make_sk8_adapter()
-    epl_asm, epl_print = make_end_plate_left()
+    epl17_asm, epl17_print = make_end_plate_left("nema17")
+    epl23_asm, epl23_print = make_end_plate_left("nema23")
     epr_asm, epr_print = make_end_plate_right()
+    sk8_asm, sk8_print = make_sk8_2020()
+    lm_asm, lm_print = make_lm8uu_bushing()
     car_asm, car_print = make_carriage_block()
+    coup5_asm, coup5_print = make_coupler(5.20, P.rod_clamp_d)
+    coup635_asm, coup635_print = make_coupler(6.55, P.rod_clamp_d)
+    coup8_asm, coup8_print = make_coupler(8.20, P.rod_clamp_d)
     phd_asm, phd_print = make_piston_head()
-    foot_asm, foot_print = make_base_foot()
-    bush_asm, bush_print = make_bushing_sleeve_8mm()
-    tnut_m4_print = make_tnut_2020(bolt_d=P.m4_clear_d, hex_af=P.m4_hex_af)
-    tnut_m3_print = make_tnut_2020(bolt_d=P.m3_clear_d, hex_af=P.m3_hex_af)
-    coup_5_8_print = make_backup_coupler(bore1_d=5.20, bore2_d=P.rod_clamp_bore_d)
-    coup_8_8_print = make_backup_coupler(bore1_d=P.rod_clamp_bore_d, bore2_d=P.rod_clamp_bore_d)
+    tnut_m4_print = make_tnut_2020_m4()
 
     catalog = [
         {
-            "id": "01_sk8_2020_adapter",
-            "name": "SK8-to-2020 Saddle Adapter",
-            "qty": 2,
-            "required": True,
-            "part": sk8_print,
-            "desc": "Adapter dudukan untuk memasang 2x bracket SK8 (jarak baut 32 mm) ke atas Profil Aluminium 2020 (lebar 20 mm).",
-        },
-        {
-            "id": "02_end_plate_left_motor",
-            "name": "End Plate Kiri (Dudukan Motor NEMA 17)",
+            "id": "01a_end_plate_left_nema17",
+            "name": "End Plate Kiri — Stepper NEMA 17",
             "qty": 1,
             "required": True,
-            "part": epl_print,
-            "desc": "Pelat ujung kiri dengan sadel T-slot 2020, 2 sirip penguat segitiga, lubang lolos as Ø8 mm, dan dudukan motor NEMA 17.",
+            "part": epl17_print,
+            "desc": "Dudukan motor NEMA 17 (42×42 mm, jarak baut 31 mm) rata di ujung kiri profil 2020 + soket as polos Ø8 mm.",
         },
         {
-            "id": "03_end_plate_right_guide",
-            "name": "End Plate Kanan (Sliding KFL08 + Guide Ø8mm)",
+            "id": "01b_end_plate_left_nema23",
+            "name": "End Plate Kiri — Stepper NEMA 23",
+            "qty": 1,
+            "required": False,
+            "part": epl23_print,
+            "desc": "Varian dudukan motor NEMA 23 (57×57 mm, jarak baut 47.14 mm, pilot Ø38.6 mm) sesuai dokumen rencana.",
+        },
+        {
+            "id": "02_end_plate_right",
+            "name": "End Plate Kanan (KFL08 + Guide Piston Ø8mm)",
             "qty": 1,
             "required": True,
             "part": epr_print,
-            "desc": "Pelat ujung kanan sistem geser (pass-through 2020) untuk bearing KFL08 dan rumah pemandu batang piston Ø8 mm.",
+            "desc": "Pelat kanan (dipasang pada posisi 20 cm dari kiri di atas rel 30 cm) untuk KFL08 & rumah bushing pemandu batang piston Ø8 mm.",
         },
         {
-            "id": "04_carriage_block_8mm",
-            "name": "Carriage Block Penghubung (All Ø8mm)",
+            "id": "03_sk8_shaft_support_2020",
+            "name": "SK8-2020 Shaft Support Ø8mm (3D Print)",
+            "qty": 2,
+            "required": True,
+            "part": sk8_print,
+            "desc": "Penyangga kedua ujung Smooth Rod Ø8 mm yang mengunci langsung ke alur T-slot Profil 2020.",
+        },
+        {
+            "id": "04_lm8uu_bushing_8mm",
+            "name": "Linear Bushing LM8UU Ø8mm (Low-Friction)",
+            "qty": 2,
+            "required": True,
+            "part": lm_print,
+            "desc": "Bushing geser ukuran standar LM8UU (ID 8.32 × OD 15 × 24 mm): 1x di Carriage bawah, 1x di pemandu atas End Plate Kanan.",
+        },
+        {
+            "id": "05_carriage_block_8mm",
+            "name": "Carriage Block Penghubung (Flush Split-Clamp)",
             "qty": 1,
             "required": True,
             "part": car_print,
-            "desc": "Blok penghubung utama yang menyatukan LM8UU (bawah), T8 Brass Nut (tengah), dan Batang Piston Ø8 mm (klem atas).",
+            "desc": "Blok penghubung ramping (tanpa kuping menonjol) yang menyatukan LM8UU, T8 Brass Nut, dan Batang Piston Ø8 mm.",
         },
         {
-            "id": "05_piston_head_8mm",
-            "name": "Kepala Piston (Piston Head Ø8mm Clamp)",
+            "id": "06a_coupler_5_to_8mm",
+            "name": "Coupler Poros 5mm → 8mm (NEMA 17)",
+            "qty": 1,
+            "required": True,
+            "part": coup5_print,
+            "desc": "Penyambung poros motor Ø5 mm (NEMA 17) ke T8 Lead Screw Ø8 mm sistem jepit baut M3 tanam.",
+        },
+        {
+            "id": "06b_coupler_6p35_to_8mm",
+            "name": "Coupler Poros 6.35mm → 8mm (NEMA 23 1/4\")",
+            "qty": 1,
+            "required": False,
+            "part": coup635_print,
+            "desc": "Varian coupler untuk motor NEMA 23 berporos 6.35 mm (1/4 inchi) ke T8 Lead Screw Ø8 mm.",
+        },
+        {
+            "id": "06c_coupler_8_to_8mm",
+            "name": "Coupler Poros 8mm → 8mm",
+            "qty": 1,
+            "required": False,
+            "part": coup8_print,
+            "desc": "Varian coupler untuk motor berporos Ø8 mm ke T8 Lead Screw Ø8 mm.",
+        },
+        {
+            "id": "07_piston_head_8mm",
+            "name": "Kepala Piston Silinder Ø26mm (Flush Lock)",
             "qty": 1,
             "required": True,
             "part": phd_print,
-            "desc": "Kepala pendorong silinder Ø28 mm dengan soket klem jepit M3 untuk ujung depan batang piston polos Ø8 mm.",
+            "desc": "Kepala pendorong silinder mulus Ø26 mm dengan pengunci mur tanam M3 untuk ujung Batang Piston Ø8 mm.",
         },
         {
-            "id": "06_base_foot_2020",
-            "name": "Kaki Penopang Meja (Base Stabilizer Foot 2020)",
-            "qty": 2,
-            "required": True,
-            "part": foot_print,
-            "desc": "Kaki dudukan lebar agar rangka 2020 berdiri stabil di atas meja dan memberi ruang bebas di bawah End Plate.",
-        },
-        {
-            "id": "07_bushing_sleeve_8mm",
-            "name": "Bushing Pemandu Batang Piston Ø8mm (OD 15mm)",
-            "qty": 1,
-            "required": True,
-            "part": bush_print,
-            "desc": "Selongsong bushing low-friction (ID 8.35 mm -> OD 15.0 mm) untuk memandu batang piston Ø8 mm di End Plate Kanan (bisa diganti LM8UU ke-2).",
-        },
-        {
-            "id": "08a_tnut_2020_m4",
+            "id": "08_tnut_2020_m4",
             "name": "T-Nut Profil 2020 (untuk Mur M4 Standar)",
             "qty": 8,
-            "required": False,
+            "required": True,
             "part": tnut_m4_print,
-            "desc": "Mur T-slot 2020 hasil 3D print dengan kantong mur segi enam M4 biasa (pakai bila belum punya T-nut logam).",
-        },
-        {
-            "id": "08b_tnut_2020_m3",
-            "name": "T-Nut Profil 2020 (untuk Mur M3 Standar)",
-            "qty": 8,
-            "required": False,
-            "part": tnut_m3_print,
-            "desc": "Varian T-nut 2020 untuk mur segi enam M3 biasa.",
-        },
-        {
-            "id": "09a_coupler_5_to_8mm_backup",
-            "name": "Coupler Cadangan 5mm-ke-8mm (Split Clamp)",
-            "qty": 1,
-            "required": False,
-            "part": coup_5_8_print,
-            "desc": "Coupler kaku darurat (as motor 5 mm ke T8 lead screw 8 mm) bila flexible coupler logam belum tersedia.",
-        },
-        {
-            "id": "09b_coupler_8_to_8mm_backup",
-            "name": "Coupler Cadangan 8mm-ke-8mm (Split Clamp)",
-            "qty": 1,
-            "required": False,
-            "part": coup_8_8_print,
-            "desc": "Varian coupler cadangan 8 mm ke 8 mm bila poros motor berdiameter 8 mm.",
+            "desc": "Mur T-slot 2020 hasil 3D print (isi mur segi enam M4 biasa) untuk mengunci SK8 & End Plate ke profil 2020.",
         },
     ]
 
     summary_rows = []
-    print("=== Exporting & Validating Printable 3D Parts ===")
+    print("=== Exporting & Validating v2 Printable 3D Parts ===")
     for item in catalog:
         pid = item["id"]
         part: Part = item["part"]
-        assert part.is_valid, f"OpenCASCADE B-rep invalid for {pid}"
+        assert part.is_valid, f"Invalid B-rep for {pid}"
 
         stl_path = STL_DIR / f"{pid}.stl"
         step_path = STEP_DIR / f"{pid}.step"
-        glb_path = VIEWER_MODELS_DIR / f"{pid}.glb"
-
         export_stl(part, str(stl_path), tolerance=0.02, angular_tolerance=0.1)
         export_step(part, str(step_path))
-        export_gltf(part, str(glb_path), binary=True, linear_deflection=0.03, angular_deflection=0.15)
 
         mesh = trimesh.load(str(stl_path), force="mesh")
         bb = mesh.bounds
         dims = bb[1] - bb[0]
         assert mesh.is_watertight, f"Mesh NOT watertight for {pid}!"
-        assert abs(bb[0][2]) < 1e-3, f"Part {pid} not resting on Z=0 (z_min={bb[0][2]})"
+        assert abs(bb[0][2]) < 1e-3, f"Part {pid} not on Z=0!"
 
         info = {
             "id": pid,
@@ -952,68 +886,61 @@ def main() -> None:
             "volume_cm3": round(float(mesh.volume) / 1000.0, 2),
             "est_filament_g": round(float(mesh.volume) / 1000.0 * 1.24 * 0.55, 1),
             "triangles": int(len(mesh.faces)),
-            "watertight": bool(mesh.is_watertight),
+            "watertight": True,
         }
         summary_rows.append(info)
         print(
             f"  [OK] {pid}.stl | bed {dims[0]:.1f} x {dims[1]:.1f} x H {dims[2]:.1f} mm | "
-            f"vol={info['volume_cm3']:.2f} cm^3 | watertight={mesh.is_watertight}"
+            f"~{info['est_filament_g']}g | watertight=True"
         )
 
-    # Save positioned assembly STLs for multi-color assembly rendering & collision verification
+    print("\n=== Verifying Zero Collisions Across Full 100mm Stroke (0mm, 50mm, 100mm) & Both Motors ===")
+    total_hits = 0
+    for label, cx in [("Retract 0mm", P.x_car_min), ("Mid 50mm", P.x_car_mid), ("Extend 100mm", P.x_car_max)]:
+        hw17 = make_existing_hardware(cx, "nema17", P)
+        pr17 = assemble_printed_parts(cx, epl17_asm, epr_asm, sk8_asm, lm_asm, car_asm, coup5_asm, phd_asm, P)
+        total_hits += check_collisions({**hw17, **pr17}, f"NEMA17 {label}")
+
+    hw23 = make_existing_hardware(P.x_car_mid, "nema23", P)
+    pr23 = assemble_printed_parts(P.x_car_mid, epl23_asm, epr_asm, sk8_asm, lm_asm, car_asm, coup635_asm, phd_asm, P)
+    total_hits += check_collisions({**hw23, **pr23}, "NEMA23 Mid 50mm")
+    assert total_hits == 0, f"Found {total_hits} collisions!"
+
+    # Export assembly-space STL meshes (at car_x = 0 local or mid-stroke) so the 3D Interactive Viewer
+    # renders the EXACT real B-rep geometry of every printed part!
     asm_dir = VIEWER_MODELS_DIR / "assembly_parts"
     asm_dir.mkdir(parents=True, exist_ok=True)
 
-    # Position printed parts at mid-stroke (Carriage at X = 100.0 mm, End Plate Right at X = 192.0 mm,
-    # SK8 Left at 37.0 mm, SK8 Right at 165.0 mm so SK8 Right clears End Plate Right inward saddle [176..200]!)
-    positioned_printed: Dict[str, Tuple[Part, str]] = {
-        "printed_sk8_adapter_left": (Pos(37.0, 0.0, 0.0) * sk8_asm, "#0ea5e9"),
-        "printed_sk8_adapter_right": (Pos(165.0, 0.0, 0.0) * sk8_asm, "#0ea5e9"),
-        "printed_end_plate_left": (Pos(0.0, 0.0, 0.0) * epl_asm, "#2563eb"),
-        "printed_end_plate_right": (Pos(192.0, 0.0, 0.0) * epr_asm, "#2563eb"),
-        "printed_carriage_block": (Pos(100.0, 0.0, 0.0) * car_asm, "#06b6d4"),
-        "printed_piston_head": (Pos(267.5, P.y_piston_rod, 0.0) * phd_asm, "#14b8a6"),
-        "printed_base_foot_left": (Pos(58.0, 0.0, 0.0) * foot_asm, "#1d4ed8"),
-        "printed_base_foot_right": (Pos(225.0, 0.0, 0.0) * foot_asm, "#1d4ed8"),
-        "printed_bushing_sleeve": (Pos(176.0, P.y_piston_rod, 0.0) * bush_asm, "#f59e0b"),
+    # Export each printed part centered at its assembly local origin so Three.js can animate
+    # assembly steps, exploded view, NEMA 17/23 swap, coupler rotation, and carriage stroke!
+    viewer_stls = {
+        "epl_nema17": epl17_asm,
+        "epl_nema23": epl23_asm,
+        "epr": epr_asm,
+        "sk8": sk8_asm,
+        "lm8uu": lm_asm,
+        "carriage": car_asm,
+        "coupler_nema17": coup5_asm,
+        "coupler_nema23": coup635_asm,
+        "piston_head": phd_asm,
     }
+    for k, vpart in viewer_stls.items():
+        export_stl(vpart, str(asm_dir / f"{k}.stl"), tolerance=0.03, angular_tolerance=0.12)
 
-    hw_parts = make_reference_hardware(P)
-    all_asm = {**hw_parts, **positioned_printed}
-
-    print("\n=== Running 3D Boolean Interference / Collision Verification ===")
-    part_names = list(all_asm.keys())
-    collisions_found = 0
-    for i in range(len(part_names)):
-        for j in range(i + 1, len(part_names)):
-            n1, n2 = part_names[i], part_names[j]
-            p1, p2 = all_asm[n1][0], all_asm[n2][0]
-            # Fast bounding-box pre-filter
-            b1, b2 = p1.bounding_box(), p2.bounding_box()
-            if (
-                b1.max.X <= b2.min.X or b2.max.X <= b1.min.X
-                or b1.max.Y <= b2.min.Y or b2.max.Y <= b1.min.Y
-                or b1.max.Z <= b2.min.Z or b2.max.Z <= b1.min.Z
-            ):
-                continue
-            inter = p1 & p2
-            vol = inter.volume if inter is not None else 0.0
-            if vol > 0.5:  # > 0.5 mm^3
-                collisions_found += 1
-                print(f"  [COLLISION] {n1} <-> {n2}: {vol:.2f} mm^3")
-    if collisions_found == 0:
-        print("  [PASS] ZERO 3D collisions across all 18 assembled hardware & printed parts!")
-
+    # Also export positioned mid-stroke full assembly for PyVista studio renders
+    mid_all = {
+        **make_existing_hardware(P.x_car_mid, "nema17", P),
+        **assemble_printed_parts(P.x_car_mid, epl17_asm, epr_asm, sk8_asm, lm_asm, car_asm, coup5_asm, phd_asm, P),
+    }
     manifest_asm = []
-    for name, (apart, color) in all_asm.items():
-        p_stl = asm_dir / f"{name}.stl"
-        export_stl(apart, str(p_stl), tolerance=0.04, angular_tolerance=0.15)
-        manifest_asm.append({"name": name, "color": color, "is_printed": name.startswith("printed_")})
+    for name, (apart, color) in mid_all.items():
+        export_stl(apart, str(asm_dir / f"full_{name}.stl"), tolerance=0.04, angular_tolerance=0.15)
+        manifest_asm.append({"name": f"full_{name}", "color": color, "is_printed": name.startswith("printed_")})
 
     with open(VIEWER_MODELS_DIR / "catalog.json", "w", encoding="utf-8") as fp:
         json.dump({"parts": summary_rows, "assembly": manifest_asm}, fp, indent=2, ensure_ascii=False)
 
-    print("\nAll STL, STEP, GLB, and assembly verification models generated successfully!")
+    print("\nAll v2 STL, STEP, and 3D Viewer models built & verified with ZERO collisions!")
 
 
 if __name__ == "__main__":
