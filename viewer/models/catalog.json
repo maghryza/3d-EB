@@ -1,0 +1,277 @@
+{
+  "parts": [
+    {
+      "id": "01_sk8_2020_adapter",
+      "name": "SK8-to-2020 Saddle Adapter",
+      "qty": 2,
+      "required": true,
+      "desc": "Adapter dudukan untuk memasang 2x bracket SK8 (jarak baut 32 mm) ke atas Profil Aluminium 2020 (lebar 20 mm).",
+      "size_mm": [
+        44.0,
+        15.0,
+        18.0
+      ],
+      "volume_cm3": 7.21,
+      "est_filament_g": 4.9,
+      "triangles": 3444,
+      "watertight": true
+    },
+    {
+      "id": "02_end_plate_left_motor",
+      "name": "End Plate Kiri (Dudukan Motor NEMA 17)",
+      "qty": 1,
+      "required": true,
+      "desc": "Pelat ujung kiri dengan sadel T-slot 2020, 2 sirip penguat segitiga, lubang lolos as Ø8 mm, dan dudukan motor NEMA 17.",
+      "size_mm": [
+        52.0,
+        111.0,
+        30.0
+      ],
+      "volume_cm3": 59.86,
+      "est_filament_g": 40.8,
+      "triangles": 8246,
+      "watertight": true
+    },
+    {
+      "id": "03_end_plate_right_guide",
+      "name": "End Plate Kanan (Sliding KFL08 + Guide Ø8mm)",
+      "qty": 1,
+      "required": true,
+      "desc": "Pelat ujung kanan sistem geser (pass-through 2020) untuk bearing KFL08 dan rumah pemandu batang piston Ø8 mm.",
+      "size_mm": [
+        54.0,
+        131.75,
+        24.0
+      ],
+      "volume_cm3": 69.3,
+      "est_filament_g": 47.3,
+      "triangles": 6148,
+      "watertight": true
+    },
+    {
+      "id": "04_carriage_block_8mm",
+      "name": "Carriage Block Penghubung (All Ø8mm)",
+      "qty": 1,
+      "required": true,
+      "desc": "Blok penghubung utama yang menyatukan LM8UU (bawah), T8 Brass Nut (tengah), dan Batang Piston Ø8 mm (klem atas).",
+      "size_mm": [
+        34.0,
+        95.0,
+        25.0
+      ],
+      "volume_cm3": 46.72,
+      "est_filament_g": 31.9,
+      "triangles": 9304,
+      "watertight": true
+    },
+    {
+      "id": "05_piston_head_8mm",
+      "name": "Kepala Piston (Piston Head Ø8mm Clamp)",
+      "qty": 1,
+      "required": true,
+      "desc": "Kepala pendorong silinder Ø28 mm dengan soket klem jepit M3 untuk ujung depan batang piston polos Ø8 mm.",
+      "size_mm": [
+        28.0,
+        27.99,
+        26.0
+      ],
+      "volume_cm3": 9.65,
+      "est_filament_g": 6.6,
+      "triangles": 2458,
+      "watertight": true
+    },
+    {
+      "id": "06_base_foot_2020",
+      "name": "Kaki Penopang Meja (Base Stabilizer Foot 2020)",
+      "qty": 2,
+      "required": true,
+      "desc": "Kaki dudukan lebar agar rangka 2020 berdiri stabil di atas meja dan memberi ruang bebas di bawah End Plate.",
+      "size_mm": [
+        76.0,
+        20.0,
+        18.0
+      ],
+      "volume_cm3": 17.84,
+      "est_filament_g": 12.2,
+      "triangles": 2136,
+      "watertight": true
+    },
+    {
+      "id": "07_bushing_sleeve_8mm",
+      "name": "Bushing Pemandu Batang Piston Ø8mm (OD 15mm)",
+      "qty": 1,
+      "required": true,
+      "desc": "Selongsong bushing low-friction (ID 8.35 mm -> OD 15.0 mm) untuk memandu batang piston Ø8 mm di End Plate Kanan (bisa diganti LM8UU ke-2).",
+      "size_mm": [
+        18.0,
+        17.99,
+        25.6
+      ],
+      "volume_cm3": 3.15,
+      "est_filament_g": 2.1,
+      "triangles": 3240,
+      "watertight": true
+    },
+    {
+      "id": "08a_tnut_2020_m4",
+      "name": "T-Nut Profil 2020 (untuk Mur M4 Standar)",
+      "qty": 8,
+      "required": false,
+      "desc": "Mur T-slot 2020 hasil 3D print dengan kantong mur segi enam M4 biasa (pakai bila belum punya T-nut logam).",
+      "size_mm": [
+        10.3,
+        3.8,
+        14.0
+      ],
+      "volume_cm3": 0.32,
+      "est_filament_g": 0.2,
+      "triangles": 568,
+      "watertight": true
+    },
+    {
+      "id": "08b_tnut_2020_m3",
+      "name": "T-Nut Profil 2020 (untuk Mur M3 Standar)",
+      "qty": 8,
+      "required": false,
+      "desc": "Varian T-nut 2020 untuk mur segi enam M3 biasa.",
+      "size_mm": [
+        10.3,
+        3.8,
+        14.0
+      ],
+      "volume_cm3": 0.37,
+      "est_filament_g": 0.3,
+      "triangles": 568,
+      "watertight": true
+    },
+    {
+      "id": "09a_coupler_5_to_8mm_backup",
+      "name": "Coupler Cadangan 5mm-ke-8mm (Split Clamp)",
+      "qty": 1,
+      "required": false,
+      "desc": "Coupler kaku darurat (as motor 5 mm ke T8 lead screw 8 mm) bila flexible coupler logam belum tersedia.",
+      "size_mm": [
+        20.0,
+        24.0,
+        26.0
+      ],
+      "volume_cm3": 7.81,
+      "est_filament_g": 5.3,
+      "triangles": 3520,
+      "watertight": true
+    },
+    {
+      "id": "09b_coupler_8_to_8mm_backup",
+      "name": "Coupler Cadangan 8mm-ke-8mm (Split Clamp)",
+      "qty": 1,
+      "required": false,
+      "desc": "Varian coupler cadangan 8 mm ke 8 mm bila poros motor berdiameter 8 mm.",
+      "size_mm": [
+        20.0,
+        24.0,
+        26.0
+      ],
+      "volume_cm3": 7.44,
+      "est_filament_g": 5.1,
+      "triangles": 3060,
+      "watertight": true
+    }
+  ],
+  "assembly": [
+    {
+      "name": "hw_profile_2020",
+      "color": "#cbd5e1",
+      "is_printed": false
+    },
+    {
+      "name": "hw_guide_rod_8mm",
+      "color": "#e2e8f0",
+      "is_printed": false
+    },
+    {
+      "name": "hw_sk8_left",
+      "color": "#94a3b8",
+      "is_printed": false
+    },
+    {
+      "name": "hw_sk8_right",
+      "color": "#94a3b8",
+      "is_printed": false
+    },
+    {
+      "name": "hw_lm8uu",
+      "color": "#64748b",
+      "is_printed": false
+    },
+    {
+      "name": "hw_t8_lead_screw",
+      "color": "#d1d5db",
+      "is_printed": false
+    },
+    {
+      "name": "hw_t8_brass_nut",
+      "color": "#eab308",
+      "is_printed": false
+    },
+    {
+      "name": "hw_kfl08",
+      "color": "#71717a",
+      "is_printed": false
+    },
+    {
+      "name": "hw_nema17_and_coupler",
+      "color": "#334155",
+      "is_printed": false
+    },
+    {
+      "name": "hw_piston_rod_8mm",
+      "color": "#f1f5f9",
+      "is_printed": false
+    },
+    {
+      "name": "printed_sk8_adapter_left",
+      "color": "#0ea5e9",
+      "is_printed": true
+    },
+    {
+      "name": "printed_sk8_adapter_right",
+      "color": "#0ea5e9",
+      "is_printed": true
+    },
+    {
+      "name": "printed_end_plate_left",
+      "color": "#2563eb",
+      "is_printed": true
+    },
+    {
+      "name": "printed_end_plate_right",
+      "color": "#2563eb",
+      "is_printed": true
+    },
+    {
+      "name": "printed_carriage_block",
+      "color": "#06b6d4",
+      "is_printed": true
+    },
+    {
+      "name": "printed_piston_head",
+      "color": "#14b8a6",
+      "is_printed": true
+    },
+    {
+      "name": "printed_base_foot_left",
+      "color": "#1d4ed8",
+      "is_printed": true
+    },
+    {
+      "name": "printed_base_foot_right",
+      "color": "#1d4ed8",
+      "is_printed": true
+    },
+    {
+      "name": "printed_bushing_sleeve",
+      "color": "#f59e0b",
+      "is_printed": true
+    }
+  ]
+}

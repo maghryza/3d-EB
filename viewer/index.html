@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3d-EB — Interactive 3D STL &amp; DIY Piston Assembly Viewer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden select-none">
+  <header class="px-5 py-3 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-base font-bold tracking-tight text-sky-400">3d-EB • DIY Piston 3D Print &amp; Assembly Viewer</h1>
+      <p class="text-xs text-slate-400">Semua poros &amp; lubang Ø8.0 mm • Drag untuk putar • Scroll untuk zoom • Klik part di daftar kiri</p>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <button id="btn-assembly" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 font-medium">Rakitan Penuh (Assembly)</button>
+      <label class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg">
+        <span>Stroke Piston:</span>
+        <input id="stroke-slider" type="range" min="-45" max="45" value="0" class="accent-sky-400 w-28" />
+        <span id="stroke-val" class="font-mono w-14 text-right">+45 mm</span>
+      </label>
+    </div>
+  </header>
+
+  <div class="flex-1 flex min-h-0">
+    <aside class="w-80 bg-slate-900/75 border-r border-slate-800 overflow-y-auto p-3 space-y-2" id="part-list"></aside>
+    <main class="flex-1 relative" id="viewport">
+      <div id="part-banner" class="absolute bottom-4 left-4 right-4 max-w-xl bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 text-xs space-y-1 pointer-events-none">
+        <div class="font-semibold text-sm text-sky-300" id="banner-title">Memuat model 3D...</div>
+        <div class="text-slate-300" id="banner-desc"></div>
+        <div class="text-slate-400 font-mono" id="banner-meta"></div>
+      </div>
+    </main>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+    const container = document.getElementById('viewport');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1120);
+
+    const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 1, 2500);
+    camera.position.set(290, 210, 310);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 1.1));
+    const dir1 = new THREE.DirectionalLight(0xffffff, 1.6);
+    dir1.position.set(250, 400, 300);
+    scene.add(dir1);
+    const dir2 = new THREE.DirectionalLight(0x93c5fd, 0.7);
+    dir2.position.set(-250, 180, -220);
+    scene.add(dir2);
+
+    const grid = new THREE.GridHelper(260, 26, 0x334155, 0x1e293b);
+    scene.add(grid);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    const loader = new STLLoader();
+    const catalog = await fetch('./models/catalog.json').then(r => r.json());
+    let movingMeshes = [];
+
+    function clearScene() {
+      movingMeshes = [];
+      while (rootGroup.children.length) {
+        const c = rootGroup.children.pop();
+        c.geometry?.dispose();
+        c.material?.dispose();
+      }
+    }
+
+    async function showAssembly() {
+      clearScene();
+      grid.position.y = -22;
+      const movableNames = new Set([
+        'printed_carriage_block', 'printed_piston_head',
+        'hw_lm8uu', 'hw_t8_brass_nut', 'hw_piston_rod_8mm'
+      ]);
+      for (const item of catalog.assembly) {
+        const geo = await loader.loadAsync(`./models/assembly_parts/${item.name}.stl`);
+        geo.computeVertexNormals();
+        const mat = new THREE.MeshStandardMaterial({
+          color: item.color,
+          metalness: item.is_printed ? 0.12 : 0.75,
+          roughness: item.is_printed ? 0.38 : 0.25,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.x = -125; // Center 250mm frame at origin
+        rootGroup.add(mesh);
+        if (movableNames.has(item.name)) {
+          mesh.userData.baseX = mesh.position.x;
+          movingMeshes.push(mesh);
+        }
+      }
+      controls.target.set(15, 45, 0);
+      camera.position.set(260, 195, 290);
+      document.getElementById('banner-title').textContent = 'Rakitan Penuh DIY Piston (Semua Batang & Lubang Ø8.0 mm)';
+      document.getElementById('banner-desc').textContent = 'Biru/Sian/Kuning = Komponen Custom 3D Print (STL tersedia di folder /stl) • Perak/Abu-abu/Kuningan = Komponen yang sudah dimiliki kelompok.';
+      document.getElementById('banner-meta').textContent = 'Geser slider "Stroke Piston" di kanan atas untuk menguji pergerakan maju-mundur bebas tabrakan.';
+    }
+
+    async function showSinglePart(part) {
+      clearScene();
+      grid.position.y = 0;
+      const geo = await loader.loadAsync(`../stl/${part.id}.stl`);
+      geo.computeVertexNormals();
+      // STL is Z-up on print bed -> rotate -90 deg around X so Z_up becomes Three.js Y_up
+      geo.rotateX(-Math.PI / 2);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.15, roughness: 0.35 });
+      const mesh = new THREE.Mesh(geo, mat);
+      rootGroup.add(mesh);
+
+      const d = part.size_mm;
+      const maxDim = Math.max(...d, 30);
+      controls.target.set(0, d[2] * 0.45, 0);
+      camera.position.set(maxDim * 1.6, maxDim * 1.25, maxDim * 1.6);
+
+      document.getElementById('banner-title').textContent = `${part.id}.stl — ${part.name} (Cetak ${part.qty}x)`;
+      document.getElementById('banner-desc').textContent = part.desc;
+      document.getElementById('banner-meta').textContent = `Orientasi Bed: ${d[0]} × ${d[1]} × Tinggi ${d[2]} mm | Volume: ${part.volume_cm3} cm³ (~${part.est_filament_g}g PLA/PETG) | Watertight: Ya`;
+    }
+
+    const listEl = document.getElementById('part-list');
+    catalog.parts.forEach(p => {
+      const btn = document.createElement('button');
+      btn.className = 'w-full text-left p-2.5 rounded-lg bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 transition space-y-0.5';
+      btn.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-mono text-sky-400">${p.id}.stl</span>
+          <span class="text-[11px] px-1.5 py-0.5 rounded ${p.required ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">${p.required ? 'Wajib (' + p.qty + 'x)' : 'Opsional'}</span>
+        </div>
+        <div class="text-xs font-medium text-slate-100">${p.name}</div>
+        <div class="text-[11px] text-slate-400">${p.size_mm[0]}×${p.size_mm[1]}×${p.size_mm[2]} mm • ~${p.est_filament_g}g</div>
+      `;
+      btn.onclick = () => showSinglePart(p);
+      listEl.appendChild(btn);
+    });
+
+    document.getElementById('btn-assembly').onclick = showAssembly;
+    const slider = document.getElementById('stroke-slider');
+    const strokeVal = document.getElementById('stroke-val');
+    slider.oninput = () => {
+      const dx = Number(slider.value);
+      strokeVal.textContent = `${dx + 45} mm`;
+      movingMeshes.forEach(m => { m.position.x = m.userData.baseX + dx; });
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    await showAssembly();
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
