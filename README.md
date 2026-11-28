@@ -1,4 +1,4 @@
-# 3d-EB — DIY Linear Actuator / Piston (Biomedical Engineering)
+# DIY Linear Actuator / Piston (for Biomedical Engineering Simulation)
 
 Repositori desain 3D siap cetak (**`.stl` 3D Printing** & **`.step` CAD**) serta **Simulasi Perakitan & Kinematika 3D Interaktif** untuk sistem **DIY Piston / Linear Actuator** kelompok Biomedical Engineering.
 
