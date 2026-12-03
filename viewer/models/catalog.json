@@ -1,34 +1,18 @@
 {
   "parts": [
     {
-      "id": "01a_end_plate_left_nema17",
-      "name": "End Plate Kiri — Stepper NEMA 17",
+      "id": "01_end_plate_left_nema23",
+      "name": "End Plate Kiri — Reinforced NEMA 23",
       "qty": 1,
       "required": true,
-      "desc": "Dudukan motor NEMA 17 (42×42 mm, jarak baut 31 mm) rata di ujung kiri profil 2020 + soket as polos Ø8 mm.",
+      "desc": "Pelat dudukan khusus NEMA 23 tebal 9 mm (62×108 mm, pilot Ø38.6 mm, 4× lubang M5 jarak 47.14 mm) dengan sadel T-slot 16 mm & sirip penguat torsi.",
       "size_mm": [
-        50.0,
-        99.0,
-        20.0
+        62.0,
+        108.0,
+        25.0
       ],
-      "volume_cm3": 34.85,
-      "est_filament_g": 23.8,
-      "triangles": 6224,
-      "watertight": true
-    },
-    {
-      "id": "01b_end_plate_left_nema23",
-      "name": "End Plate Kiri — Stepper NEMA 23",
-      "qty": 1,
-      "required": false,
-      "desc": "Varian dudukan motor NEMA 23 (57×57 mm, jarak baut 47.14 mm, pilot Ø38.6 mm) sesuai dokumen rencana.",
-      "size_mm": [
-        60.0,
-        105.0,
-        20.0
-      ],
-      "volume_cm3": 38.64,
-      "est_filament_g": 26.3,
+      "volume_cm3": 54.53,
+      "est_filament_g": 37.2,
       "triangles": 6224,
       "watertight": true
     },
@@ -37,7 +21,7 @@
       "name": "End Plate Kanan (KFL08 + Guide Piston Ø8mm)",
       "qty": 1,
       "required": true,
-      "desc": "Pelat kanan (dipasang pada posisi 20 cm dari kiri di atas rel 30 cm) untuk KFL08 & rumah bushing pemandu batang piston Ø8 mm.",
+      "desc": "Pelat kanan dipasang pada posisi 20 cm dari kiri (X = +46 mm) di atas rel 30 cm untuk KFL08 & rumah bushing pemandu batang piston Ø8 mm.",
       "size_mm": [
         50.0,
         109.5,
@@ -69,7 +53,7 @@
       "name": "Linear Bushing LM8UU Ø8mm (Low-Friction)",
       "qty": 2,
       "required": true,
-      "desc": "Bushing geser ukuran standar LM8UU (ID 8.32 × OD 15 × 24 mm): 1x di Carriage bawah, 1x di pemandu atas End Plate Kanan.",
+      "desc": "Bushing geser ukuran standar LM8UU (ID 8.32 × OD 15 × 24 mm): 1× di Carriage bawah, 1× di pemandu atas End Plate Kanan.",
       "size_mm": [
         15.0,
         15.0,
@@ -97,51 +81,35 @@
       "watertight": true
     },
     {
-      "id": "06a_coupler_5_to_8mm",
-      "name": "Coupler Poros 5mm → 8mm (NEMA 17)",
+      "id": "06a_coupler_6p35_to_8mm_nema23",
+      "name": "Heavy-Duty Coupler NEMA 23 (6.35mm → 8mm)",
       "qty": 1,
       "required": true,
-      "desc": "Penyambung poros motor Ø5 mm (NEMA 17) ke T8 Lead Screw Ø8 mm sistem jepit baut M3 tanam.",
+      "desc": "Coupler penguat Ø24 mm untuk poros standar NEMA 23 (6.35 mm / 1/4\") ke T8 Lead Screw Ø8 mm dengan 2× baut M3 tanam.",
       "size_mm": [
-        20.5,
-        20.47,
+        24.0,
+        23.97,
         25.0
       ],
-      "volume_cm3": 6.67,
-      "est_filament_g": 4.6,
-      "triangles": 4452,
+      "volume_cm3": 9.44,
+      "est_filament_g": 6.4,
+      "triangles": 4392,
       "watertight": true
     },
     {
-      "id": "06b_coupler_6p35_to_8mm",
-      "name": "Coupler Poros 6.35mm → 8mm (NEMA 23 1/4\")",
+      "id": "06b_coupler_8_to_8mm_nema23",
+      "name": "Heavy-Duty Coupler NEMA 23 (8mm → 8mm)",
       "qty": 1,
       "required": false,
-      "desc": "Varian coupler untuk motor NEMA 23 berporos 6.35 mm (1/4 inchi) ke T8 Lead Screw Ø8 mm.",
+      "desc": "Varian coupler penguat Ø24 mm bila poros motor NEMA 23 yang dimiliki berdiameter Ø8.0 mm.",
       "size_mm": [
-        20.5,
-        20.47,
+        24.0,
+        23.97,
         25.0
       ],
-      "volume_cm3": 6.53,
-      "est_filament_g": 4.5,
-      "triangles": 4464,
-      "watertight": true
-    },
-    {
-      "id": "06c_coupler_8_to_8mm",
-      "name": "Coupler Poros 8mm → 8mm",
-      "qty": 1,
-      "required": false,
-      "desc": "Varian coupler untuk motor berporos Ø8 mm ke T8 Lead Screw Ø8 mm.",
-      "size_mm": [
-        20.5,
-        20.47,
-        25.0
-      ],
-      "volume_cm3": 6.31,
-      "est_filament_g": 4.3,
-      "triangles": 3988,
+      "volume_cm3": 9.22,
+      "est_filament_g": 6.3,
+      "triangles": 3920,
       "watertight": true
     },
     {
@@ -149,7 +117,7 @@
       "name": "Kepala Piston Silinder Ø26mm (Flush Lock)",
       "qty": 1,
       "required": true,
-      "desc": "Kepala pendorong silinder mulus Ø26 mm dengan pengunci mur tanam M3 untuk ujung Batang Piston Ø8 mm.",
+      "desc": "Kepala pendorong silinder mulus Ø26 mm dengan slot mur tanam M3 untuk ujung Batang Piston Ø8 mm.",
       "size_mm": [
         26.0,
         25.99,
@@ -204,7 +172,7 @@
       "is_printed": false
     },
     {
-      "name": "full_hw_stepper_motor",
+      "name": "full_hw_nema23_motor",
       "color": "#334155",
       "is_printed": false
     },

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3d-EB — Simulasi 3D Perakitan, Exploded View &amp; STL DIY Piston</title>
+  <title>3d-EB — Simulasi 3D Perakitan, Exploded View &amp; STL DIY Piston (NEMA 23)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070d19; color: #f1f5f9; font-family: Inter, system-ui, -apple-system, sans-serif; }
@@ -24,25 +24,21 @@
   </script>
 </head>
 <body class="select-none">
-  <!-- 3D WebGL Canvas -->
   <div id="canvas-container" class="fixed inset-0 z-0"></div>
 
-  <!-- ===================================================================== -->
-  <!-- TOP HEADER & CAMERA / HIGHLIGHT / MOTOR TOOLBAR                       -->
-  <!-- ===================================================================== -->
+  <!-- TOP HEADER & TOOLBAR -->
   <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
     <div class="cad-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-3">
       <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-sm">3D</div>
       <div>
         <h1 class="text-xs sm:text-sm font-bold text-white leading-tight">
-          Simulasi 3D Perakitan DIY Piston <span class="text-sky-400">(Profil 30 cm • Batang Ø8mm 20 cm)</span>
+          Simulasi 3D Perakitan DIY Piston <span class="text-sky-400">(NEMA 23 • Profil 30 cm • Batang Ø8mm 20 cm)</span>
         </h1>
         <p class="text-[11px] text-slate-400">Klik komponen untuk inspeksi &amp; unduh STL • Drag untuk putar • Scroll untuk zoom</p>
       </div>
     </div>
 
     <div class="cad-panel pointer-events-auto rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-      <!-- Camera Presets -->
       <button data-cam="iso" class="cam-btn px-2.5 py-1 rounded-lg bg-sky-500/25 text-sky-300 border border-sky-400/40 font-semibold transition">Isometrik</button>
       <button data-cam="side" class="cam-btn px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-300 border border-transparent transition">Samping</button>
       <button data-cam="top" class="cam-btn px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-300 border border-transparent transition">Atas</button>
@@ -50,27 +46,23 @@
 
       <span class="h-4 w-px bg-slate-700 mx-0.5"></span>
 
-      <!-- Motor Variant Switch -->
-      <button id="btn-motor-toggle" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 font-semibold transition" title="Ganti ukuran Stepper Motor & End Plate Kiri">
-        Motor: <span id="label-motor-type" class="text-white">NEMA 17</span>
+      <!-- NEMA 23 Shaft Diameter Switch (6.35mm 1/4" vs 8.0mm) -->
+      <button id="btn-shaft-toggle" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 font-semibold transition" title="Pilih diameter poros NEMA 23 untuk coupler">
+        As NEMA 23: <span id="label-shaft-size" class="text-white">6.35 mm</span>
       </button>
 
-      <!-- Highlight Filter Cycle: all -> printed -> owned -->
       <button id="btn-highlight-mode" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-400/40 font-semibold flex items-center gap-1.5 transition">
         <span id="dot-highlight" class="w-2 h-2 rounded-full bg-cyan-400"></span>
         <span id="label-highlight">Sorot: Semua</span>
       </button>
 
-      <!-- Open Component & STL Drawer -->
       <button id="btn-open-legend" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 font-semibold transition">
         ☰ Daftar &amp; STL
       </button>
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- LEFT PANEL: TAHAPAN PERAKITAN (0–7) & EXPLODED VIEW SLIDER            -->
-  <!-- ===================================================================== -->
+  <!-- LEFT PANEL: TAHAPAN PERAKITAN (0–7) & EXPLODED VIEW SLIDER -->
   <aside id="left-panel" class="fixed top-20 left-3 z-20 w-[calc(100vw-24px)] max-w-[305px] max-h-[calc(100vh-96px)] pointer-events-none flex flex-col">
     <div class="cad-panel pointer-events-auto rounded-2xl overflow-hidden flex flex-col max-h-full">
       <div class="px-3.5 py-2.5 bg-slate-900/70 border-b border-slate-700/60 flex items-center justify-between">
@@ -81,7 +73,6 @@
       </div>
 
       <div id="left-panel-body" class="p-3 flex flex-col gap-2.5 overflow-y-auto cad-scroll">
-        <!-- Progress -->
         <div>
           <div class="flex items-center justify-between text-[11px] mb-1">
             <span id="step-counter" class="font-bold text-sky-400">Tahap 7 / 7</span>
@@ -92,24 +83,20 @@
           </div>
         </div>
 
-        <!-- Step Info Card -->
         <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 p-2.5">
           <h3 id="step-title" class="text-xs font-bold text-white mb-1"></h3>
           <p id="step-desc" class="text-[11px] text-slate-300 leading-relaxed"></p>
         </div>
 
-        <!-- Prev / Next -->
         <div class="grid grid-cols-2 gap-2">
           <button id="btn-prev-step" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition disabled:opacity-40">← Sebelumnya</button>
           <button id="btn-next-step" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white shadow-lg shadow-sky-900/40 transition disabled:opacity-40">Berikutnya →</button>
         </div>
 
-        <!-- Auto-Play Assembly -->
         <button id="btn-auto-assemble" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 transition">
           <span id="text-auto-assemble">▶ Putar Otomatis Perakitan</span>
         </button>
 
-        <!-- Exploded View Slider -->
         <div class="rounded-xl bg-slate-900/65 border border-slate-700/50 p-2.5">
           <div class="flex items-center justify-between text-[11px] mb-1">
             <span class="font-medium text-slate-300">Exploded View (Urai)</span>
@@ -118,15 +105,12 @@
           <input id="slider-exploded" type="range" min="0" max="100" value="0" class="cad-slider" />
         </div>
 
-        <!-- Quick Step List -->
         <div id="step-list-container" class="flex flex-col gap-1"></div>
       </div>
     </div>
   </aside>
 
-  <!-- ===================================================================== -->
-  <!-- BOTTOM-CENTER: PART INSPECTOR & STL DOWNLOAD CARD                     -->
-  <!-- ===================================================================== -->
+  <!-- BOTTOM-CENTER: PART INSPECTOR & STL DOWNLOAD CARD -->
   <div id="inspector-card" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-[430px] cad-panel pointer-events-auto rounded-2xl p-3.5 border-l-4 border-l-sky-400">
     <div class="flex items-start justify-between gap-2 mb-1">
       <div>
@@ -145,11 +129,8 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- RIGHT / BOTTOM PANEL: MODE UJI GERAK PISTON                           -->
-  <!-- ===================================================================== -->
+  <!-- RIGHT / BOTTOM PANEL: MODE UJI GERAK PISTON -->
   <section class="fixed bottom-3 right-3 z-20 w-[calc(100vw-24px)] max-w-[335px] pointer-events-none flex flex-col gap-2">
-    <!-- Piston Kinematic Operation Panel -->
     <div class="cad-panel pointer-events-auto rounded-2xl overflow-hidden">
       <div class="p-2.5 bg-slate-900/65 border-b border-slate-700/60 flex items-center justify-between gap-2">
         <button id="btn-toggle-operate" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-lg transition">
@@ -196,7 +177,7 @@
 
         <div>
           <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="text-slate-300 font-medium">Kecepatan Stepper (RPM)</span>
+            <span class="text-slate-300 font-medium">Kecepatan NEMA 23 (RPM)</span>
             <span id="label-rpm-target" class="font-mono font-bold text-emerald-400">180 RPM</span>
           </div>
           <input id="slider-rpm" type="range" min="30" max="360" step="10" value="180" class="cad-slider emerald" />
@@ -205,9 +186,7 @@
     </div>
   </section>
 
-  <!-- ===================================================================== -->
-  <!-- FLOATING DRAWER: DAFTAR KOMPONEN & FILE STL                           -->
-  <!-- ===================================================================== -->
+  <!-- FLOATING DRAWER: DAFTAR KOMPONEN & FILE STL -->
   <div id="legend-drawer" class="hidden fixed top-16 right-3 z-30 w-[calc(100vw-24px)] max-w-[335px] cad-panel rounded-2xl overflow-hidden flex flex-col max-h-[44vh]">
     <div class="px-3.5 py-2.5 border-b border-slate-700/60 bg-slate-900/70 flex items-center justify-between">
       <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Daftar Komponen (16 Bagian)</h2>
@@ -220,22 +199,19 @@
     <div id="legend-list" class="p-2 overflow-y-auto cad-scroll flex flex-col gap-1"></div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- THREE.JS REAL B-REP STL + KINEMATIC ASSEMBLY ENGINE                   -->
-  <!-- ===================================================================== -->
+  <!-- THREE.JS REAL B-REP STL + KINEMATIC ENGINE (NEMA 23 EDITION) -->
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-    // 1. TAHAPAN PERAKITAN (0–7) — Disesuaikan 100% dengan Profil 30cm & Batang 20cm
     const ASSEMBLY_STEPS = [
       {
         id: 0,
         short: 'Terurai Penuh',
-        title: 'Tahap 0: Semua Komponen Terurai',
-        desc: 'Menampilkan komponen yang sudah dimiliki kelompok (perak/kuningan) dan seluruh komponen custom hasil 3D print (biru/sian/emas) dalam posisi terurai.'
+        title: 'Tahap 0: Semua Komponen Terurai (NEMA 23)',
+        desc: 'Menampilkan seluruh komponen yang sudah dimiliki (perak/kuningan + NEMA 23) dan komponen custom 3D print (biru/sian/emas) dalam posisi terurai.'
       },
       {
         id: 1,
@@ -247,37 +223,37 @@
         id: 2,
         short: 'As Polos & 2x SK8',
         title: 'Tahap 2: Smooth Rod 20 cm, Bushing LM8UU & 2x SK8 (3D Print)',
-        desc: 'Masukkan Bushing LM8UU #1 (3D print) ke Smooth Rod Ø8mm (20 cm), lalu kunci kedua ujungnya di atas alur T-slot profil 2020 menggunakan 2x SK8-2020 hasil 3D print.'
+        desc: 'Masukkan Bushing LM8UU #1 (3D print) ke Smooth Rod Ø8mm (20 cm), lalu kunci kedua ujungnya di atas alur T-slot profil 2020 memakai 2x SK8-2020 hasil 3D print.'
       },
       {
         id: 3,
-        short: 'End Plate Kiri & Motor',
-        title: 'Tahap 3: End Plate Kiri, Stepper Motor & Coupler (3D Print)',
-        desc: 'Pasang End Plate Kiri (tersedia versi NEMA 17 & NEMA 23) rata di ujung kiri profil 2020. Baut Stepper Motor dan pasang Split Coupler 3D print pada poros motor.'
+        short: 'End Plate Kiri & NEMA 23',
+        title: 'Tahap 3: End Plate Kiri (9mm), Stepper NEMA 23 & Coupler Ø24mm',
+        desc: 'Pasang End Plate Kiri khusus NEMA 23 (tebal 9 mm, 4x baut M5) rata di ujung kiri profil 2020. Baut motor NEMA 23 dan pasang Heavy-Duty Coupler Ø24mm (tersedia 6.35mm & 8mm).'
       },
       {
         id: 4,
         short: 'End Plate Kanan & KFL08',
         title: 'Tahap 4: End Plate Kanan, Bushing Atas & Pillow Block KFL08',
-        desc: 'Pasang End Plate Kanan pada jarak 20 cm dari kiri (X = +48 mm) menyesuaikan panjang batang 20 cm. Masukkan Bushing LM8UU #2 di lubang atas dan baut KFL08 secara horizontal.'
+        desc: 'Pasang End Plate Kanan pada X = +46 mm menyesuaikan panjang batang 20 cm. Masukkan Bushing LM8UU #2 di lubang atas dan baut KFL08 secara horizontal di sisi luar.'
       },
       {
         id: 5,
         short: 'T8 Screw (20cm) & Nut',
         title: 'Tahap 5: T8 Lead Screw 20 cm & T8 Brass Nut',
-        desc: 'Ulirkan T8 Brass Nut ke batang T8 Lead Screw (20 cm), lalu masukkan ujung kiri ke Coupler dan ujung kanan tepat menembus collar pengunci bearing KFL08.'
+        desc: 'Ulirkan T8 Brass Nut ke T8 Lead Screw (20 cm), lalu masukkan ujung kiri ke Coupler NEMA 23 dan ujung kanan menembus collar pengunci bearing KFL08.'
       },
       {
         id: 6,
         short: 'Carriage Block',
         title: 'Tahap 6: Carriage Block Penghubung (Flush Split-Clamp)',
-        desc: 'Pasang Carriage Block 3D print yang menyatukan Bushing LM8UU bawah dengan flensa T8 Brass Nut (4x baut M3). Rel bawah menahan torsi sehingga putaran ulir berubah menjadi gerak lurus.'
+        desc: 'Pasang Carriage Block 3D print yang menyatukan Bushing LM8UU bawah dengan flensa T8 Brass Nut (4x baut M3). Rel bawah menahan torsi sehingga putaran ulir menjadi gerak lurus.'
       },
       {
         id: 7,
         short: 'Batang & Kepala Piston',
         title: 'Tahap 7: Batang Piston Ø8mm (20 cm) & Kepala Piston Siap Jalan',
-        desc: 'Masukkan Batang Piston Ø8mm (20 cm) menembus Bushing atas End Plate Kanan ke klem atas Carriage Block, lalu kunci Kepala Piston Ø26mm di ujung depannya. Klik "Uji Gerak Piston"!'
+        desc: 'Masukkan Batang Piston Ø8mm (20 cm) menembus Bushing atas End Plate Kanan ke klem atas Carriage Block, lalu kunci Kepala Piston Ø26mm di ujung depannya.'
       }
     ];
 
@@ -286,7 +262,7 @@
         name: 'Profil Aluminium 2020 (30 cm)',
         isOwned: true,
         step: 1,
-        desc: 'Rangka utama T-slot 20×20 mm panjang 300 mm (sudah ada). Segmen 200 mm kiri menopang mekanisme ulir, sedangkan 100 mm kanan menopang area kerja dorongan piston.'
+        desc: 'Rangka utama T-slot 20×20 mm panjang 300 mm (sudah ada). Segmen kiri 20 cm menopang mekanisme ulir, dan 10 cm kanan menopang area dorongan piston.'
       },
       smoothRod: {
         name: 'Smooth Rod #1 — Rel Bawah (Ø8mm × 20 cm)',
@@ -298,63 +274,56 @@
         name: 'SK8-2020 Shaft Support Kiri',
         isOwned: false,
         stlFile: '03_sk8_shaft_support_2020.stl',
-        stlMeta: 'Cetak 2x • 29.6×42.5×12 mm',
         step: 2,
-        desc: 'Penyangga ujung kiri Smooth Rod Ø8 mm hasil 3D print yang langsung mengunci ke alur T-slot atas & samping profil 2020 tanpa perlu adapter tambahan.'
+        desc: 'Penyangga ujung kiri Smooth Rod Ø8 mm hasil 3D print yang langsung mengunci ke alur T-slot profil 2020.'
       },
       sk8Right: {
         name: 'SK8-2020 Shaft Support Kanan',
         isOwned: false,
         stlFile: '03_sk8_shaft_support_2020.stl',
-        stlMeta: 'Cetak 2x • 29.6×42.5×12 mm',
         step: 2,
-        desc: 'Penyangga ujung kanan Smooth Rod Ø8 mm hasil 3D print pada posisi X = +24 mm.'
+        desc: 'Penyangga ujung kanan Smooth Rod Ø8 mm hasil 3D print pada posisi X = +22 mm.'
       },
       lm8uuCarriage: {
         name: 'Linear Bushing LM8UU #1 (Carriage)',
         isOwned: false,
         stlFile: '04_lm8uu_bushing_8mm.stl',
-        stlMeta: 'Cetak 2x • Ø15×24 mm (ID 8.32mm)',
         step: 2,
-        desc: 'Bushing geser 3D print ber-alur mikro pelumas internal (ukuran luar standar LM8UU Ø15×24 mm) agar Carriage meluncur mulus di Smooth Rod Ø8 mm.'
+        desc: 'Bushing geser 3D print (OD 15 × 24 mm, ID 8.32 mm) dengan 6 alur mikro pelumas agar Carriage meluncur mulus di Smooth Rod Ø8 mm.'
       },
       endPlateLeft: {
-        name: 'End Plate Kiri (Dudukan Stepper Motor)',
+        name: 'End Plate Kiri — Reinforced NEMA 23 (9 mm)',
         isOwned: false,
-        stlFile: '01a_end_plate_left_nema17.stl',
-        stlMeta: 'Tersedia NEMA 17 & NEMA 23',
+        stlFile: '01_end_plate_left_nema23.stl',
         step: 3,
-        desc: 'Pelat ujung kiri 3D print tebal 7 mm dengan klem alur T-slot & penguat sudut rendah. Disediakan 2 file STL: 01a (NEMA 17) dan 01b (NEMA 23).'
+        desc: 'Pelat dudukan khusus NEMA 23 diperkuat (tebal 9 mm, 62×108 mm, pilot Ø38.6 mm, 4× M5 jarak 47.14 mm) dengan sadel T-slot 16 mm & penguat torsi.'
       },
       stepperMotor: {
-        name: 'Stepper Motor Penggerak',
+        name: 'Motor Stepper NEMA 23',
         isOwned: true,
         step: 3,
-        desc: 'Motor stepper penggerak utama yang sudah dimiliki kelompok. Klik tombol "Motor: NEMA 17 / NEMA 23" di atas untuk menguji kedua ukuran!'
+        desc: 'Motor stepper penggerak utama NEMA 23 (57×57 mm, pilot Ø38.1 mm, baut M5 jarak 47.14 mm) yang sudah dimiliki kelompok.'
       },
       coupler: {
-        name: 'Split Coupler Poros Motor → T8 (Ø8mm)',
+        name: 'Heavy-Duty Coupler NEMA 23 (Ø24 mm)',
         isOwned: false,
-        stlFile: '06a_coupler_5_to_8mm.stl',
-        stlMeta: '06a (5→8mm) / 06b (6.35→8mm) / 06c (8→8mm)',
+        stlFile: '06a_coupler_6p35_to_8mm_nema23.stl',
         step: 3,
-        desc: 'Coupler silinder 3D print dengan baut jepit M3 tanam untuk menghubungkan poros motor ke T8 Lead Screw Ø8 mm.'
+        desc: 'Coupler penguat Ø24 mm dengan 2× baut M3 tanam untuk menyalurkan torsi NEMA 23 ke T8 Lead Screw Ø8 mm. Tersedia varian poros 6.35 mm (06a) dan 8.0 mm (06b).'
       },
       endPlateRight: {
         name: 'End Plate Kanan (Dudukan KFL08 & Guide Ø8mm)',
         isOwned: false,
         stlFile: '02_end_plate_right.stl',
-        stlMeta: 'Cetak 1x • 50×109.5×24 mm',
         step: 4,
-        desc: 'Pelat kanan model arch pass-through yang dipasang di X = +48 mm pada profil 30 cm agar T8 Lead Screw 20 cm pas menembus bearing KFL08.'
+        desc: 'Pelat kanan model arch pass-through pada posisi X = +46 mm agar T8 Lead Screw 20 cm pas menembus bearing KFL08.'
       },
       lm8uuGuide: {
         name: 'Linear Bushing LM8UU #2 (Pemandu Piston)',
         isOwned: false,
         stlFile: '04_lm8uu_bushing_8mm.stl',
-        stlMeta: 'Cetak 2x • Ø15×24 mm (ID 8.32mm)',
         step: 4,
-        desc: 'Bushing geser ke-2 di puncak End Plate Kanan (Y = 88 mm) yang menjaga Batang Piston Ø8 mm bergerak lurus tanpa goyang.'
+        desc: 'Bushing geser ke-2 di puncak End Plate Kanan (Y = 88 mm) agar Batang Piston Ø8 mm bergerak lurus tanpa goyang.'
       },
       kfl08: {
         name: 'Pillow Block Bearing KFL08 (Ø8mm)',
@@ -372,47 +341,43 @@
         name: 'T8 Brass Flange Nut (Mur Kuningan)',
         isOwned: true,
         step: 5,
-        desc: 'Mur kuningan berflensa 4 lubang M3 (sudah ada) yang mengubah putaran T8 Lead Screw menjadi gaya dorong linear pada Carriage Block.'
+        desc: 'Mur kuningan berflensa 4 lubang M3 (sudah ada) yang mengubah putaran T8 Lead Screw menjadi dorongan linear pada Carriage Block.'
       },
       carriageBlock: {
         name: 'Carriage Block Penghubung (Flush Split-Clamp)',
         isOwned: false,
         stlFile: '05_carriage_block_8mm.stl',
-        stlMeta: 'Cetak 1x • 32×80×24 mm',
         step: 6,
-        desc: 'Blok penghubung ramping hasil 3D print (tanpa tonjolan kuping luar) dengan klem baut M3 tanam untuk menyatukan LM8UU, T8 Brass Nut, dan Batang Piston Ø8 mm.'
+        desc: 'Blok penghubung ramping hasil 3D print dengan klem baut M3 tanam untuk menyatukan LM8UU, T8 Brass Nut, dan Batang Piston Ø8 mm.'
       },
       pistonRod: {
         name: 'Batang Piston Smooth Rod #2 (Ø8mm × 20 cm)',
         isOwned: true,
         step: 7,
-        desc: 'Batang besi polos Ø8 mm panjang 200 mm yang diklem di puncak Carriage Block dan meluncur keluar-masuk melalui Bushing End Plate Kanan (langkah 0–100 mm).'
+        desc: 'Batang besi polos Ø8 mm panjang 200 mm yang diklem di puncak Carriage Block dan meluncur menembus Bushing End Plate Kanan (langkah 0–100 mm).'
       },
       pistonHead: {
         name: 'Kepala Piston Silinder Ø26mm (Flush Lock)',
         isOwned: false,
         stlFile: '07_piston_head_8mm.stl',
-        stlMeta: 'Cetak 1x • Ø26×24 mm',
         step: 7,
         desc: 'Kepala pendorong silinder mulus hasil 3D print dengan slot mur tanam M3 internal untuk mengunci ujung depan Batang Piston Ø8 mm.'
       }
     };
 
-    // 2. SCENE, CAMERA, STUDIO PBR ENVIRONMENT & RENDERER (1 unit = 1 mm)
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070d19);
     scene.fog = new THREE.FogExp2(0x070d19, 0.00065);
 
     const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 2500);
-    camera.position.set(185, 165, 310);
+    camera.position.set(185, 165, 315);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.shadowMap.enabled = true;
     container.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -421,7 +386,7 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.target.set(-10, 42, 0);
+    controls.target.set(-15, 42, 0);
 
     scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.7));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
@@ -431,7 +396,6 @@
     rimLight.position.set(-260, 180, -220);
     scene.add(rimLight);
 
-    // Reference Floor Grid at Y = -10.0 mm (exact bottom of 2020 profile & End Plates!)
     const grid = new THREE.GridHelper(520, 26, 0x1e3a5f, 0x111c30);
     grid.position.y = -10.1;
     scene.add(grid);
@@ -439,7 +403,6 @@
     const assemblyRoot = new THREE.Group();
     scene.add(assemblyRoot);
 
-    // 3. MATERIALS & PART REGISTRY
     const stlLoader = new STLLoader();
     const parts = {};
 
@@ -451,12 +414,8 @@
       return m;
     }
 
-    function tagGroup(group, partId) {
-      group.traverse(o => { if (o.isMesh) o.userData.partId = partId; });
-    }
-
     function registerPart(id, group, assembledPos, explodedOffset, opts = {}) {
-      tagGroup(group, id);
+      group.traverse(o => { if (o.isMesh) o.userData.partId = id; });
       assemblyRoot.add(group);
       const info = PART_CATALOG[id];
       const entry = {
@@ -476,20 +435,15 @@
         currentFactor: 0.0
       };
 
-      // Dashed assembly guide line + direction cone
       const lineGeo = new THREE.BufferGeometry().setFromPoints([
         entry.explodedPos.clone(),
         entry.assembledPos.clone()
       ]);
       const guideColor = entry.isOwned ? 0x34d399 : 0x38bdf8;
-      const lineMat = new THREE.LineDashedMaterial({
-        color: guideColor,
-        dashSize: 4.5,
-        gapSize: 3.0,
-        transparent: true,
-        opacity: 0.0
-      });
-      const line = new THREE.Line(lineGeo, lineMat);
+      const line = new THREE.Line(
+        lineGeo,
+        new THREE.LineDashedMaterial({ color: guideColor, dashSize: 4.5, gapSize: 3.0, transparent: true, opacity: 0.0 })
+      );
       line.computeLineDistances();
       assemblyRoot.add(line);
       entry.guideLine = line;
@@ -499,9 +453,7 @@
         new THREE.MeshBasicMaterial({ color: guideColor, transparent: true, opacity: 0.0 })
       );
       const dir = new THREE.Vector3().subVectors(entry.assembledPos, entry.explodedPos);
-      if (dir.lengthSq() > 0.01) {
-        cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      }
+      if (dir.lengthSq() > 0.01) cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       cone.position.lerpVectors(entry.explodedPos, entry.assembledPos, 0.55);
       assemblyRoot.add(cone);
       entry.guideArrow = cone;
@@ -515,29 +467,25 @@
       const geo = await stlLoader.loadAsync(`./models/assembly_parts/${filename}`);
       geo.computeVertexNormals();
       const g = new THREE.Group();
-      const mat = makeMat({
+      g.add(new THREE.Mesh(geo, makeMat({
         color: colorHex,
         metalness: opts.metalness ?? 0.14,
         roughness: opts.roughness ?? 0.34,
         transparent: !!opts.transparent,
         opacity: opts.opacity ?? 1.0
-      });
-      const mesh = new THREE.Mesh(geo, mat);
-      g.add(mesh);
-      const edges = new THREE.LineSegments(
+      })));
+      g.add(new THREE.LineSegments(
         new THREE.EdgesGeometry(geo, 32),
         new THREE.LineBasicMaterial({
           color: opts.edgeColor ?? 0xbae6fd,
           transparent: true,
           opacity: opts.edgeOpacity ?? 0.28
         })
-      );
-      g.add(edges);
+      ));
       return g;
     }
 
-    // 4. BUILD EXISTING HARDWARE + LOAD REAL B-REP STL PRINTED PARTS
-    // 4.1 Existing: 300 mm Aluminium Extrusion 2020 (X = -150..+150)
+    // 1. Existing: 300 mm Aluminium Extrusion 2020
     {
       const g = new THREE.Group();
       const s = new THREE.Shape();
@@ -563,67 +511,58 @@
       registerPart('profile2020', g, [0, 0, 0], [0, -35, 0]);
     }
 
-    // 4.2 Existing: Smooth Rod #1 (Ø8mm x 200mm at X = -51, Y = 28)
+    // 2. Existing: Smooth Rod #1 (Ø8mm x 200mm at X = -52, Y = 28)
     {
       const g = new THREE.Group();
       const geo = new THREE.CylinderGeometry(4.0, 4.0, 200, 32);
       geo.rotateZ(Math.PI / 2);
       g.add(new THREE.Mesh(geo, makeMat({ color: 0xf1f5f9, metalness: 0.95, roughness: 0.12 })));
-      registerPart('smoothRod', g, [-51, 28, 0], [0, 42, 55]);
+      registerPart('smoothRod', g, [-52, 28, 0], [0, 42, 55]);
     }
 
-    // 4.3 Printed STL: 2x SK8-2020 & 2x LM8UU Bushings
-    registerPart('sk8Left', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [-126, 0, 0], [-36, 40, 38]);
-    registerPart('sk8Right', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [24, 0, 0], [36, 40, 38]);
+    // 3. Printed STL: 2x SK8-2020 & 2x LM8UU Bushings
+    registerPart('sk8Left', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [-124, 0, 0], [-36, 40, 38]);
+    registerPart('sk8Right', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [22, 0, 0], [36, 40, 38]);
     registerPart('lm8uuCarriage', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [-54, 28, 0], [0, 30, 75], { movesWithCarriage: true });
-    registerPart('lm8uuGuide', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [43, 88, 0], [45, 25, 0]);
+    registerPart('lm8uuGuide', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [41, 88, 0], [45, 25, 0]);
 
-    // 4.4 Printed STL: End Plate Left (both NEMA 17 & NEMA 23 loaded for instant toggle!)
-    const eplGroup = new THREE.Group();
-    const epl17Mesh = await loadPrintedSTLGroup('epl_nema17.stl', 0x0284c7);
-    const epl23Mesh = await loadPrintedSTLGroup('epl_nema23.stl', 0x0284c7);
-    epl23Mesh.visible = false;
-    eplGroup.add(epl17Mesh, epl23Mesh);
-    registerPart('endPlateLeft', eplGroup, [-150, 0, 0], [-52, 0, 0]);
+    // 4. Printed STL: Reinforced NEMA 23 End Plate Left (X = -150)
+    registerPart('endPlateLeft', await loadPrintedSTLGroup('epl_nema23.stl', 0x0284c7), [-150, 0, 0], [-52, 0, 0]);
 
-    // 4.5 Existing: Stepper Motor (NEMA 17 & NEMA 23 bodies + spinning shaft!)
-    const motorRoot = new THREE.Group();
-    const motorShaftSpin = new THREE.Group();
-    function buildStepperBody(size, len) {
-      const grp = new THREE.Group();
-      const capMat = makeMat({ color: 0x94a3b8, metalness: 0.78, roughness: 0.32 });
+    // 5. Existing: Dedicated NEMA 23 Stepper Motor (57x57x56mm, Ø38.1mm pilot, spinning shaft at X = -159)
+    {
+      const g = new THREE.Group();
+      const capMat = makeMat({ color: 0x94a3b8, metalness: 0.78, roughness: 0.30 });
       const statMat = makeMat({ color: 0x1e293b, metalness: 0.45, roughness: 0.55 });
-      const c1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, size, size), capMat); c1.position.x = -len + 4.25;
-      const st = new THREE.Mesh(new THREE.BoxGeometry(len - 17, size - 1.2, size - 1.2), statMat); st.position.x = -len / 2;
-      const c2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, size, size), capMat); c2.position.x = -4.25;
-      grp.add(c1, st, c2);
-      return grp;
-    }
-    const motor17Body = buildStepperBody(42.3, 40);
-    const motor23Body = buildStepperBody(56.4, 52);
-    motor23Body.visible = false;
-    const shaftGeo = new THREE.CylinderGeometry(2.5, 2.5, 24, 24);
-    shaftGeo.rotateZ(Math.PI / 2);
-    const shaftMesh = new THREE.Mesh(shaftGeo, makeMat({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 }));
-    shaftMesh.position.x = 12;
-    motorShaftSpin.add(shaftMesh);
-    motorRoot.add(motor17Body, motor23Body, motorShaftSpin);
-    registerPart('stepperMotor', motorRoot, [-157, 64, 0], [-95, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: motorShaftSpin });
+      const frontFlange = new THREE.Mesh(new THREE.BoxGeometry(5.5, 57, 57), capMat); frontFlange.position.x = -2.75;
+      const stator = new THREE.Mesh(new THREE.BoxGeometry(40, 55.6, 55.6), statMat); stator.position.x = -25.5;
+      const rearCap = new THREE.Mesh(new THREE.BoxGeometry(10.5, 57, 57), capMat); rearCap.position.x = -50.75;
+      const pilotGeo = new THREE.CylinderGeometry(19.05, 19.05, 1.8, 36); pilotGeo.rotateZ(Math.PI / 2);
+      const pilot = new THREE.Mesh(pilotGeo, capMat); pilot.position.x = 0.9;
 
-    // 4.6 Printed STL: Coupler (spinning!)
+      const shaftSpin = new THREE.Group();
+      const shaftGeo = new THREE.CylinderGeometry(3.175, 3.175, 21, 24); shaftGeo.rotateZ(Math.PI / 2);
+      const shaftMesh = new THREE.Mesh(shaftGeo, makeMat({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.16 }));
+      shaftMesh.position.x = 10.5;
+      shaftSpin.add(shaftMesh);
+      g.add(frontFlange, stator, rearCap, pilot, shaftSpin);
+      registerPart('stepperMotor', g, [-159, 64, 0], [-100, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: shaftSpin });
+    }
+
+    // 6. Printed STL: Heavy-Duty Ø24mm NEMA 23 Coupler (6.35mm & 8.0mm switchable, spinning!)
     const couplerWrap = new THREE.Group();
     const couplerSpin = new THREE.Group();
-    const coup17 = await loadPrintedSTLGroup('coupler_nema17.stl', 0x38bdf8);
-    const coup23 = await loadPrintedSTLGroup('coupler_nema23.stl', 0x38bdf8);
-    coup23.visible = false;
-    couplerSpin.add(coup17, coup23);
+    const coup635 = await loadPrintedSTLGroup('coupler_6p35.stl', 0x38bdf8);
+    const coup8 = await loadPrintedSTLGroup('coupler_8.stl', 0x38bdf8);
+    coup8.visible = false;
+    couplerSpin.add(coup635, coup8);
     couplerWrap.add(couplerSpin);
-    registerPart('coupler', couplerWrap, [-133.5, 64, 0], [-45, 42, -40], { rotatesWithScrew: true, rotatingSubGroup: couplerSpin });
+    registerPart('coupler', couplerWrap, [-136, 64, 0], [-45, 42, -40], { rotatesWithScrew: true, rotatingSubGroup: couplerSpin });
 
-    // 4.7 Printed STL: End Plate Right (at X = +48 mm on 300mm rail!)
-    registerPart('endPlateRight', await loadPrintedSTLGroup('epr.stl', 0x0284c7), [48, 0, 0], [52, 0, 0]);
+    // 7. Printed STL: End Plate Right (X = +46)
+    registerPart('endPlateRight', await loadPrintedSTLGroup('epr.stl', 0x0284c7), [46, 0, 0], [52, 0, 0]);
 
-    // 4.8 Existing: KFL08 Pillow Block Bearing (at X = +55 mm, Y = 64 mm, spinning inner collar!)
+    // 8. Existing: KFL08 Pillow Block Bearing (X = +53, Y = 64, spinning collar!)
     {
       const g = new THREE.Group();
       const sh = new THREE.Shape();
@@ -637,32 +576,27 @@
       fGeo.rotateY(Math.PI / 2);
       const hMat = makeMat({ color: 0x9ca3af, metalness: 0.75, roughness: 0.40 });
       g.add(new THREE.Mesh(fGeo, hMat));
-      const bossGeo = new THREE.CylinderGeometry(9.8, 10.8, 8.5, 28, 1, true);
-      bossGeo.rotateZ(Math.PI / 2);
+      const bossGeo = new THREE.CylinderGeometry(9.8, 10.8, 8.5, 28, 1, true); bossGeo.rotateZ(Math.PI / 2);
       const boss = new THREE.Mesh(bossGeo, hMat); boss.position.x = 4.25; g.add(boss);
 
       const collarSpin = new THREE.Group();
-      const colGeo = new THREE.CylinderGeometry(5.8, 5.8, 11.5, 24);
-      colGeo.rotateZ(Math.PI / 2);
-      const colMesh = new THREE.Mesh(colGeo, makeMat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 }));
-      colMesh.position.x = 5.8;
+      const colGeo = new THREE.CylinderGeometry(5.8, 5.8, 11.5, 24); colGeo.rotateZ(Math.PI / 2);
+      const colMesh = new THREE.Mesh(colGeo, makeMat({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })); colMesh.position.x = 5.8;
       const grub = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.5, 10), makeMat({ color: 0x0f172a, metalness: 0.7, roughness: 0.4 }));
       grub.position.set(9.5, 5.8, 0);
       collarSpin.add(colMesh, grub);
       g.add(collarSpin);
-      registerPart('kfl08', g, [55, 64, 0], [88, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: collarSpin });
+      registerPart('kfl08', g, [53, 64, 0], [88, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: collarSpin });
     }
 
-    // 4.9 Existing: 200 mm T8 Helical Lead Screw (X = -133..+67, center -33, Y = 64, spinning!)
+    // 9. Existing: 200 mm T8 Helical Lead Screw (X = -135.5..+64.5, center -35.5, Y = 64)
     {
       const g = new THREE.Group();
       const spin = new THREE.Group();
-      const coreGeo = new THREE.CylinderGeometry(3.65, 3.65, 200, 28);
-      coreGeo.rotateZ(Math.PI / 2);
+      const coreGeo = new THREE.CylinderGeometry(3.65, 3.65, 200, 28); coreGeo.rotateZ(Math.PI / 2);
       spin.add(new THREE.Mesh(coreGeo, makeMat({ color: 0xdbe4ee, metalness: 0.90, roughness: 0.22 })));
-      // Real 3D helical thread crest so rotation is unmistakably visible!
       const pts = [];
-      const turns = 25; // 200mm / 8mm lead = 25 turns!
+      const turns = 25;
       const segs = turns * 12;
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
@@ -673,24 +607,22 @@
       const threadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, 0.42, 5, false);
       spin.add(new THREE.Mesh(threadGeo, makeMat({ color: 0xf8fafc, metalness: 0.95, roughness: 0.14 })));
       g.add(spin);
-      registerPart('leadScrew', g, [-33, 64, 0], [0, 62, -55], { rotatesWithScrew: true, rotatingSubGroup: spin });
+      registerPart('leadScrew', g, [-35.5, 64, 0], [0, 62, -55], { rotatesWithScrew: true, rotatingSubGroup: spin });
     }
 
-    // 4.10 Existing: T8 Brass Flange Nut (at mid-stroke X_car = -54 -> front flange at -42, Y = 64)
+    // 10. Existing: T8 Brass Flange Nut (at mid-stroke X_car = -54)
     {
       const g = new THREE.Group();
       const bMat = makeMat({ color: 0xeab308, metalness: 0.88, roughness: 0.22 });
-      const flGeo = new THREE.CylinderGeometry(11.0, 11.0, 3.5, 32);
-      flGeo.rotateZ(Math.PI / 2);
+      const flGeo = new THREE.CylinderGeometry(11.0, 11.0, 3.5, 32); flGeo.rotateZ(Math.PI / 2);
       const fl = new THREE.Mesh(flGeo, bMat); fl.position.x = 13.75;
-      const bsGeo = new THREE.CylinderGeometry(5.05, 5.05, 9.5, 28);
-      bsGeo.rotateZ(Math.PI / 2);
+      const bsGeo = new THREE.CylinderGeometry(5.05, 5.05, 9.5, 28); bsGeo.rotateZ(Math.PI / 2);
       const bs = new THREE.Mesh(bsGeo, bMat); bs.position.x = 7.25;
       g.add(fl, bs);
       registerPart('brassNut', g, [-54, 64, 0], [0, 82, -55], { movesWithCarriage: true });
     }
 
-    // 4.11 Printed STL: Sleek Flush Carriage Block (translucent cyan resin look so internal fit is visible!)
+    // 11. Printed STL: Sleek Flush Carriage Block
     registerPart(
       'carriageBlock',
       await loadPrintedSTLGroup('carriage.stl', 0x06b6d4, { transparent: true, opacity: 0.72, edgeColor: 0x7dd3fc, edgeOpacity: 0.55 }),
@@ -699,48 +631,45 @@
       { movesWithCarriage: true }
     );
 
-    // 4.12 Existing: 200 mm Piston Push Rod Ø8mm + Printed STL: Sleek Cylindrical Piston Head Ø26mm
+    // 12. Existing: 200 mm Piston Push Rod Ø8mm + Printed STL: Piston Head Ø26mm
     {
       const g = new THREE.Group();
-      const rGeo = new THREE.CylinderGeometry(4.0, 4.0, 200, 32);
-      rGeo.rotateZ(Math.PI / 2);
+      const rGeo = new THREE.CylinderGeometry(4.0, 4.0, 200, 32); rGeo.rotateZ(Math.PI / 2);
       g.add(new THREE.Mesh(rGeo, makeMat({ color: 0xf8fafc, metalness: 0.96, roughness: 0.10 })));
-      // At car_x = -54: rod spans -66..+134 -> center at +34, Y = 88
       registerPart('pistonRod', g, [34, 88, 0], [95, 45, 0], { movesWithCarriage: true });
     }
     registerPart('pistonHead', await loadPrintedSTLGroup('piston_head.stl', 0x14b8a6), [116, 88, 0], [135, 45, 0], { movesWithCarriage: true });
 
-    // 5. SIMULATION STATE, HIGHLIGHTS, MOTOR TOGGLE & UI WIRING
+    // STATE & INTERACTION
     const state = {
       currentStep: 7,
       autoAssemble: false,
       autoAssembleTimer: 0,
       useGlobalExplode: false,
       globalExplode: 0.0,
-      motorType: 'nema17',
-      highlightMode: 'all', // 'all' | 'printed' | 'owned'
+      shaftType: '6.35',
+      highlightMode: 'all',
       selectedPartId: null,
       operateMode: false,
       autoStroke: true,
       autoStrokeDir: 1,
       manualDir: 0,
-      strokeOffset: 0.0,    // -50.0 mm (0mm) to +50.0 mm (100mm)
+      strokeOffset: 0.0,
       screwAngle: 0.0,
       targetRPM: 180,
       camPreset: null
     };
 
     const CAMERA_PRESETS = {
-      iso: { pos: new THREE.Vector3(185, 165, 310), target: new THREE.Vector3(-10, 42, 0) },
-      side: { pos: new THREE.Vector3(-10, 48, 370), target: new THREE.Vector3(-10, 45, 0) },
-      top: { pos: new THREE.Vector3(-10, 410, 12), target: new THREE.Vector3(-10, 20, 0) },
+      iso: { pos: new THREE.Vector3(185, 165, 315), target: new THREE.Vector3(-15, 42, 0) },
+      side: { pos: new THREE.Vector3(-15, 48, 375), target: new THREE.Vector3(-15, 45, 0) },
+      top: { pos: new THREE.Vector3(-15, 415, 12), target: new THREE.Vector3(-15, 20, 0) },
       front: { pos: new THREE.Vector3(350, 68, 0), target: new THREE.Vector3(0, 48, 0) }
     };
 
     document.querySelectorAll('.cam-btn').forEach(btn => {
       btn.onclick = () => {
-        const key = btn.dataset.cam;
-        state.camPreset = CAMERA_PRESETS[key];
+        state.camPreset = CAMERA_PRESETS[btn.dataset.cam];
         document.querySelectorAll('.cam-btn').forEach(b => {
           const on = b === btn;
           b.className = `cam-btn px-2.5 py-1 rounded-lg font-semibold transition border ${on ? 'bg-sky-500/25 text-sky-300 border-sky-400/40' : 'hover:bg-slate-800 text-slate-300 border-transparent'}`;
@@ -784,23 +713,16 @@
       });
     }
 
-    // Motor NEMA 17 / NEMA 23 Live Switch
-    document.getElementById('btn-motor-toggle').onclick = () => {
-      state.motorType = state.motorType === 'nema17' ? 'nema23' : 'nema17';
-      const is23 = state.motorType === 'nema23';
-      document.getElementById('label-motor-type').textContent = is23 ? 'NEMA 23' : 'NEMA 17';
-      epl17Mesh.visible = !is23;
-      epl23Mesh.visible = is23;
-      motor17Body.visible = !is23;
-      motor23Body.visible = is23;
-      coup17.visible = !is23;
-      coup23.visible = is23;
-      PART_CATALOG.endPlateLeft.stlFile = is23 ? '01b_end_plate_left_nema23.stl' : '01a_end_plate_left_nema17.stl';
-      PART_CATALOG.coupler.stlFile = is23 ? '06b_coupler_6p35_to_8mm.stl' : '06a_coupler_5_to_8mm.stl';
+    document.getElementById('btn-shaft-toggle').onclick = () => {
+      state.shaftType = state.shaftType === '6.35' ? '8.0' : '6.35';
+      const is8 = state.shaftType === '8.0';
+      document.getElementById('label-shaft-size').textContent = is8 ? '8.0 mm' : '6.35 mm';
+      coup635.visible = !is8;
+      coup8.visible = is8;
+      PART_CATALOG.coupler.stlFile = is8 ? '06b_coupler_8_to_8mm_nema23.stl' : '06a_coupler_6p35_to_8mm_nema23.stl';
       if (state.selectedPartId) selectPart(state.selectedPartId);
     };
 
-    // Highlight Mode Cycle
     document.getElementById('btn-highlight-mode').onclick = () => {
       const order = ['all', 'printed', 'owned'];
       state.highlightMode = order[(order.indexOf(state.highlightMode) + 1) % order.length];
@@ -819,7 +741,6 @@
       applyMaterialsHighlight();
     };
 
-    // Inspector & Raycasting
     function selectPart(partId) {
       state.selectedPartId = partId;
       const card = document.getElementById('inspector-card');
@@ -834,13 +755,10 @@
       document.getElementById('insp-step-info').textContent = `Dipasang pada Tahap ${info.step} (${ASSEMBLY_STEPS[info.step].short})`;
       document.getElementById('insp-desc').textContent = info.desc;
       const badge = document.getElementById('insp-badge');
-      if (info.isOwned) {
-        badge.textContent = 'Sudah Ada';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-      } else {
-        badge.textContent = '3D Print (.STL)';
-        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
-      }
+      badge.textContent = info.isOwned ? 'Sudah Ada' : '3D Print (.STL)';
+      badge.className = info.isOwned
+        ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
       const stlRow = document.getElementById('insp-stl-actions');
       if (info.stlFile) {
         stlRow.classList.remove('hidden');
@@ -871,19 +789,12 @@
       selectPart(hits.length ? hits[0].object.userData.partId : null);
     });
 
-    // Step UI
     const stepListEl = document.getElementById('step-list-container');
     ASSEMBLY_STEPS.forEach(st => {
       const btn = document.createElement('button');
       btn.dataset.step = st.id;
       btn.className = 'step-btn w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between border transition';
-      btn.innerHTML = `
-        <span class="flex items-center gap-2 truncate">
-          <span class="step-num w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0">${st.id}</span>
-          <span class="truncate font-medium">${st.short}</span>
-        </span>
-        <span class="step-chk text-[10px] font-semibold"></span>
-      `;
+      btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="step-num w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0">${st.id}</span><span class="truncate font-medium">${st.short}</span></span><span class="step-chk text-[10px] font-semibold"></span>`;
       btn.onclick = () => {
         state.autoAssemble = false;
         state.useGlobalExplode = false;
@@ -902,8 +813,7 @@
       document.getElementById('step-progress-bar').style.width = `${(st.id / 7) * 100}%`;
       document.getElementById('step-title').textContent = st.title;
       document.getElementById('step-desc').textContent = st.desc;
-      const tag = document.getElementById('step-status-tag');
-      tag.textContent = st.id === 0 ? 'Mode Terurai' : st.id === 7 ? 'Rakitan Lengkap' : 'Sedang Merakit';
+      document.getElementById('step-status-tag').textContent = st.id === 0 ? 'Mode Terurai' : st.id === 7 ? 'Rakitan Lengkap' : 'Sedang Merakit';
       document.getElementById('btn-prev-step').disabled = st.id === 0;
       document.getElementById('btn-next-step').disabled = st.id === 7;
       document.getElementById('text-auto-assemble').textContent = state.autoAssemble ? '⏸ Hentikan Otomatis' : '▶ Putar Otomatis Perakitan';
@@ -915,13 +825,11 @@
         if (id === state.currentStep) {
           btn.className = 'step-btn w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between border transition bg-sky-500/20 border-sky-400/50 text-white';
           num.className = 'step-num w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 bg-sky-400 text-slate-950';
-          chk.textContent = 'Aktif';
-          chk.className = 'step-chk text-[10px] text-sky-300 font-semibold';
+          chk.textContent = 'Aktif'; chk.className = 'step-chk text-[10px] text-sky-300 font-semibold';
         } else if (id < state.currentStep && id > 0) {
           btn.className = 'step-btn w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between border transition bg-slate-900/40 border-transparent text-slate-300 hover:bg-slate-800/60';
           num.className = 'step-num w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 bg-emerald-500/25 text-emerald-300';
-          chk.textContent = '✓';
-          chk.className = 'step-chk text-[10px] text-emerald-400 font-bold';
+          chk.textContent = '✓'; chk.className = 'step-chk text-[10px] text-emerald-400 font-bold';
         } else {
           btn.className = 'step-btn w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] flex items-center justify-between border transition bg-slate-900/25 border-transparent text-slate-400 hover:bg-slate-800/60';
           num.className = 'step-num w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0 bg-slate-800 text-slate-400';
@@ -930,23 +838,8 @@
       });
     }
 
-    document.getElementById('btn-prev-step').onclick = () => {
-      if (state.currentStep > 0) {
-        state.autoAssemble = false;
-        state.useGlobalExplode = false;
-        state.currentStep--;
-        if (state.currentStep < 7 && state.operateMode) setOperateMode(false);
-        syncStepUI();
-      }
-    };
-    document.getElementById('btn-next-step').onclick = () => {
-      if (state.currentStep < 7) {
-        state.autoAssemble = false;
-        state.useGlobalExplode = false;
-        state.currentStep++;
-        syncStepUI();
-      }
-    };
+    document.getElementById('btn-prev-step').onclick = () => { if (state.currentStep > 0) { state.autoAssemble = false; state.useGlobalExplode = false; state.currentStep--; if (state.currentStep < 7 && state.operateMode) setOperateMode(false); syncStepUI(); } };
+    document.getElementById('btn-next-step').onclick = () => { if (state.currentStep < 7) { state.autoAssemble = false; state.useGlobalExplode = false; state.currentStep++; syncStepUI(); } };
     document.getElementById('btn-auto-assemble').onclick = () => {
       state.autoAssemble = !state.autoAssemble;
       if (state.autoAssemble) {
@@ -968,11 +861,8 @@
       state.globalExplode = val / 100;
       syncStepUI();
     };
-    document.getElementById('btn-collapse-left').onclick = () => {
-      document.getElementById('left-panel-body').classList.toggle('hidden');
-    };
+    document.getElementById('btn-collapse-left').onclick = () => document.getElementById('left-panel-body').classList.toggle('hidden');
 
-    // Legend & STL Drawer
     const legendDrawer = document.getElementById('legend-drawer');
     const legendList = document.getElementById('legend-list');
     Object.keys(PART_CATALOG)
@@ -982,13 +872,7 @@
         const btn = document.createElement('button');
         btn.dataset.partId = id;
         btn.className = 'legend-item w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 bg-slate-900/45 hover:bg-slate-800/80 border border-transparent transition';
-        btn.innerHTML = `
-          <span class="flex items-center gap-2 truncate">
-            <span class="w-2 h-2 rounded-full shrink-0 ${info.isOwned ? 'bg-emerald-400' : 'bg-sky-400'}"></span>
-            <span class="truncate text-slate-200 font-medium">${info.name}</span>
-          </span>
-          <span class="text-[10px] font-mono ${info.isOwned ? 'text-emerald-300' : 'text-sky-300'} shrink-0">${info.isOwned ? 'Ada' : '.STL'}</span>
-        `;
+        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="w-2 h-2 rounded-full shrink-0 ${info.isOwned ? 'bg-emerald-400' : 'bg-sky-400'}"></span><span class="truncate text-slate-200 font-medium">${info.name}</span></span><span class="text-[10px] font-mono ${info.isOwned ? 'text-emerald-300' : 'text-sky-300'} shrink-0">${info.isOwned ? 'Ada' : '.STL'}</span>`;
         btn.onclick = () => selectPart(id);
         legendList.appendChild(btn);
       });
@@ -1003,7 +887,6 @@
     document.getElementById('btn-open-legend').onclick = () => legendDrawer.classList.toggle('hidden');
     document.getElementById('btn-close-legend').onclick = () => legendDrawer.classList.add('hidden');
 
-    // Operate Mode (Kinematic Piston Simulation)
     function setOperateMode(on) {
       state.operateMode = on;
       const ctrl = document.getElementById('operate-controls');
@@ -1028,13 +911,10 @@
       document.getElementById('text-auto-stroke').textContent = state.autoStroke ? 'Auto Maju-Mundur Aktif' : 'Mode Manual (Slider / Tombol)';
       document.getElementById('dot-auto-stroke').className = `w-2 h-2 rounded-full ${state.autoStroke ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`;
     };
-
-    function bindHold(btn, dir) {
-      const start = () => { state.autoStroke = false; state.manualDir = dir; document.getElementById('text-auto-stroke').textContent = 'Mode Manual (Slider / Tombol)'; };
-      const stop = () => { state.manualDir = 0; };
-      btn.addEventListener('pointerdown', start);
-      window.addEventListener('pointerup', stop);
-    }
+    const bindHold = (btn, dir) => {
+      btn.addEventListener('pointerdown', () => { state.autoStroke = false; state.manualDir = dir; document.getElementById('text-auto-stroke').textContent = 'Mode Manual (Slider / Tombol)'; });
+      window.addEventListener('pointerup', () => { state.manualDir = 0; });
+    };
     bindHold(document.getElementById('btn-retract'), -1);
     bindHold(document.getElementById('btn-extend'), 1);
 
@@ -1042,7 +922,7 @@
       state.autoStroke = false;
       document.getElementById('text-auto-stroke').textContent = 'Mode Manual (Slider / Tombol)';
       const pct = Number(e.target.value);
-      const nextOff = -50 + pct; // 0..100 -> -50..+50 mm
+      const nextOff = -50 + pct;
       const dx = nextOff - state.strokeOffset;
       state.strokeOffset = nextOff;
       state.screwAngle += (dx / 8.0) * Math.PI * 2;
@@ -1055,7 +935,6 @@
 
     syncStepUI();
 
-    // 6. 60 FPS ANIMATION & KINEMATICS LOOP
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
@@ -1065,18 +944,13 @@
         state.autoAssembleTimer += dt;
         if (state.autoAssembleTimer >= 1.55) {
           state.autoAssembleTimer = 0;
-          if (state.currentStep < 7) {
-            state.currentStep++;
-            syncStepUI();
-          } else {
-            state.autoAssemble = false;
-            syncStepUI();
-          }
+          if (state.currentStep < 7) { state.currentStep++; syncStepUI(); }
+          else { state.autoAssemble = false; syncStepUI(); }
         }
       }
 
       if (state.operateMode) {
-        const mmPerSec = (state.targetRPM / 60) * 8.0; // T8 lead = 8.0 mm/rev
+        const mmPerSec = (state.targetRPM / 60) * 8.0;
         let dx = 0;
         if (state.autoStroke) {
           const distEdge = state.autoStrokeDir > 0 ? (50 - state.strokeOffset) : (state.strokeOffset + 50);
@@ -1096,8 +970,7 @@
           document.getElementById('slider-stroke').value = pct;
           document.getElementById('label-stroke-pct').textContent = `${pct.toFixed(0)}%`;
         }
-        const posMM = (state.strokeOffset + 50).toFixed(1);
-        document.getElementById('tel-pos').textContent = `${posMM} mm`;
+        document.getElementById('tel-pos').textContent = `${(state.strokeOffset + 50).toFixed(1)} mm`;
         const activeDir = state.autoStroke ? state.autoStrokeDir : state.manualDir;
         document.getElementById('tel-dir-text').textContent = activeDir > 0 ? 'Maju' : activeDir < 0 ? 'Mundur' : 'Diam';
         document.getElementById('tel-rpm').textContent = activeDir !== 0 ? `${state.targetRPM} RPM` : '0 RPM';
@@ -1107,22 +980,15 @@
 
       const alpha = 1 - Math.exp(-7.5 * dt);
       Object.values(parts).forEach(entry => {
-        const targetFactor = state.useGlobalExplode
-          ? state.globalExplode
-          : (entry.step <= state.currentStep ? 0.0 : 1.0);
+        const targetFactor = state.useGlobalExplode ? state.globalExplode : (entry.step <= state.currentStep ? 0.0 : 1.0);
         entry.currentFactor += (targetFactor - entry.currentFactor) * alpha;
 
         const base = entry.assembledPos.clone();
         const exp = entry.explodedPos.clone();
-        if (entry.movesWithCarriage) {
-          base.x += state.strokeOffset;
-          exp.x += state.strokeOffset;
-        }
+        if (entry.movesWithCarriage) { base.x += state.strokeOffset; exp.x += state.strokeOffset; }
         entry.group.position.lerpVectors(base, exp, entry.currentFactor);
 
-        if (entry.rotatesWithScrew && entry.rotatingSubGroup) {
-          entry.rotatingSubGroup.rotation.x = state.screwAngle;
-        }
+        if (entry.rotatesWithScrew && entry.rotatingSubGroup) entry.rotatingSubGroup.rotation.x = state.screwAngle;
 
         const showGuide =
           (entry.currentFactor > 0.025 && entry.currentFactor < 0.985) ||

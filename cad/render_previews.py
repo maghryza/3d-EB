@@ -31,12 +31,12 @@ def render_full_assembly(catalog: dict) -> None:
         (
             "00_full_assembly_hero.png",
             [(250.0, -340.0, 215.0), (-10.0, 0.0, 42.0), (0.0, 0.0, 1.0)],
-            "3d-EB v2 — DIY Piston (Profil 2020 30 cm + Batang Ø8mm 20 cm | Biru/Sian/Emas = 3D Print, Perak = Sudah Ada)",
+            "3d-EB — DIY Piston NEMA 23 (Profil 2020 30 cm + Batang Ø8mm 20 cm | Biru/Sian/Emas = 3D Print, Perak = Sudah Ada)",
         ),
         (
             "00_full_assembly_rear.png",
             [(-320.0, 290.0, 205.0), (-25.0, 0.0, 42.0), (0.0, 0.0, 1.0)],
-            "3d-EB v2 — Perspektif Belakang-Kiri (End Plate Ramping, Coupler, SK8-2020 & Flush Carriage)",
+            "3d-EB — Perspektif Belakang-Kiri (End Plate NEMA 23 9mm, Coupler Ø24mm, SK8-2020 & Flush Carriage)",
         ),
     ]:
         pl = setup_studio_plotter(1600, 920)
