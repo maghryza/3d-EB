@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3d-EB — Simulasi 3D Perakitan, Exploded View &amp; STL DIY Piston (NEMA 23)</title>
+  <title>3d-EB v2.0 — Simulasi 3D Perakitan, Exploded View &amp; STL Pompa Syringe 50 mL (NEMA 23)</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #070d19; color: #f1f5f9; font-family: Inter, system-ui, -apple-system, sans-serif; }
@@ -32,7 +32,7 @@
       <div class="w-8 h-8 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 font-bold text-sm">3D</div>
       <div>
         <h1 class="text-xs sm:text-sm font-bold text-white leading-tight">
-          Simulasi 3D Perakitan DIY Piston <span class="text-sky-400">(NEMA 23 • Profil 30 cm • Batang Ø8mm 20 cm)</span>
+          Simulasi 3D Pompa Syringe 50 mL <span class="text-sky-400">(NEMA 23 • Direct-Drive • OneHealth 50 mL)</span>
         </h1>
         <p class="text-[11px] text-slate-400">Klik komponen untuk inspeksi &amp; unduh STL • Drag untuk putar • Scroll untuk zoom</p>
       </div>
@@ -46,7 +46,6 @@
 
       <span class="h-4 w-px bg-slate-700 mx-0.5"></span>
 
-      <!-- NEMA 23 Shaft Diameter Switch (6.35mm 1/4" vs 8.0mm) -->
       <button id="btn-shaft-toggle" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-400/40 font-semibold transition" title="Pilih diameter poros NEMA 23 untuk coupler">
         As NEMA 23: <span id="label-shaft-size" class="text-white">6.35 mm</span>
       </button>
@@ -111,7 +110,7 @@
   </aside>
 
   <!-- BOTTOM-CENTER: PART INSPECTOR & STL DOWNLOAD CARD -->
-  <div id="inspector-card" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-[430px] cad-panel pointer-events-auto rounded-2xl p-3.5 border-l-4 border-l-sky-400">
+  <div id="inspector-card" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[calc(100vw-24px)] max-w-[440px] cad-panel pointer-events-auto rounded-2xl p-3.5 border-l-4 border-l-sky-400">
     <div class="flex items-start justify-between gap-2 mb-1">
       <div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -129,26 +128,26 @@
     </div>
   </div>
 
-  <!-- RIGHT / BOTTOM PANEL: MODE UJI GERAK PISTON -->
-  <section class="fixed bottom-3 right-3 z-20 w-[calc(100vw-24px)] max-w-[335px] pointer-events-none flex flex-col gap-2">
+  <!-- RIGHT / BOTTOM PANEL: MODE UJI POMPA SYRINGE 50 mL -->
+  <section class="fixed bottom-3 right-3 z-20 w-[calc(100vw-24px)] max-w-[345px] pointer-events-none flex flex-col gap-2">
     <div class="cad-panel pointer-events-auto rounded-2xl overflow-hidden">
       <div class="p-2.5 bg-slate-900/65 border-b border-slate-700/60 flex items-center justify-between gap-2">
         <button id="btn-toggle-operate" class="flex-1 px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-lg transition">
-          <span id="text-toggle-operate">▶ Uji Gerak Piston (Simulasi Kinematika)</span>
+          <span id="text-toggle-operate">▶ Uji Pompa Syringe 50 mL (Kinematika)</span>
         </button>
       </div>
 
       <div id="operate-controls" class="hidden p-3 flex flex-col gap-2.5">
         <div class="grid grid-cols-3 gap-2">
           <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 p-2 text-center">
-            <div class="text-[10px] uppercase text-slate-400">Langkah</div>
-            <div id="tel-pos" class="text-xs font-mono font-bold text-sky-400 mt-0.5">50.0 mm</div>
+            <div class="text-[10px] uppercase text-slate-400">Volume</div>
+            <div id="tel-vol" class="text-xs font-mono font-bold text-sky-400 mt-0.5">25.0 mL</div>
           </div>
           <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 p-2 text-center">
-            <div class="text-[10px] uppercase text-slate-400">Arah</div>
+            <div class="text-[10px] uppercase text-slate-400">Aksi</div>
             <div class="text-xs font-mono font-bold text-slate-200 mt-0.5 flex items-center justify-center gap-1">
               <span id="tel-dir-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span id="tel-dir-text">Maju</span>
+              <span id="tel-dir-text">Dorong</span>
             </div>
           </div>
           <div class="rounded-xl bg-slate-900/80 border border-slate-700/60 p-2 text-center">
@@ -159,20 +158,20 @@
 
         <button id="btn-auto-stroke" class="w-full px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 transition">
           <span id="dot-auto-stroke" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="text-auto-stroke">Auto Maju-Mundur Aktif</span>
+          <span id="text-auto-stroke">Auto Pompa (Dorong–Tarik) Aktif</span>
         </button>
 
         <div class="grid grid-cols-2 gap-2">
-          <button id="btn-retract" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-slate-200 border border-slate-600/50">◀ Tarik (Mundur)</button>
-          <button id="btn-extend" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-slate-200 border border-slate-600/50">Dorong (Maju) ▶</button>
+          <button id="btn-retract" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-slate-200 border border-slate-600/50">◀ Tarik (Isi 50 mL)</button>
+          <button id="btn-extend" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-slate-200 border border-slate-600/50">Dorong (0 mL) ▶</button>
         </div>
 
         <div>
           <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="text-slate-300 font-medium">Posisi Piston (Stroke 0–100 mm)</span>
-            <span id="label-stroke-pct" class="font-mono font-bold text-sky-400">50%</span>
+            <span class="text-slate-300 font-medium">Target Volume Syringe (0–50 mL)</span>
+            <span id="label-vol-pct" class="font-mono font-bold text-sky-400">25.0 mL</span>
           </div>
-          <input id="slider-stroke" type="range" min="0" max="100" step="0.5" value="50" class="cad-slider" />
+          <input id="slider-stroke" type="range" min="0" max="50" step="0.5" value="25" class="cad-slider" />
         </div>
 
         <div>
@@ -187,73 +186,75 @@
   </section>
 
   <!-- FLOATING DRAWER: DAFTAR KOMPONEN & FILE STL -->
-  <div id="legend-drawer" class="hidden fixed top-16 right-3 z-30 w-[calc(100vw-24px)] max-w-[335px] cad-panel rounded-2xl overflow-hidden flex flex-col max-h-[44vh]">
+  <div id="legend-drawer" class="hidden fixed top-16 right-3 z-30 w-[calc(100vw-24px)] max-w-[345px] cad-panel rounded-2xl overflow-hidden flex flex-col max-h-[46vh]">
     <div class="px-3.5 py-2.5 border-b border-slate-700/60 bg-slate-900/70 flex items-center justify-between">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Daftar Komponen (16 Bagian)</h2>
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-200">Daftar Komponen (17 Bagian)</h2>
       <button id="btn-close-legend" class="px-1.5 py-0.5 rounded-lg hover:bg-slate-700 text-slate-400 hover:text-white text-xs">✕</button>
     </div>
     <div class="px-3.5 py-2 bg-slate-900/50 border-b border-slate-800 flex items-center justify-between text-[11px]">
-      <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Sudah Ada (7)</span>
+      <span class="flex items-center gap-1.5 text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Sudah Ada (8)</span>
       <span class="flex items-center gap-1.5 text-sky-300"><span class="w-2 h-2 rounded-full bg-sky-400"></span>3D Print .STL (9)</span>
     </div>
     <div id="legend-list" class="p-2 overflow-y-auto cad-scroll flex flex-col gap-1"></div>
   </div>
 
-  <!-- THREE.JS REAL B-REP STL + KINEMATIC ENGINE (NEMA 23 EDITION) -->
+  <!-- THREE.JS REAL B-REP STL + SYRINGE 50 mL KINEMATIC ENGINE -->
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+    const HALF_STROKE_50ML = 39.7; // 79.4 mm total travel for 0 -> 50 mL OneHealth syringe
+
     const ASSEMBLY_STEPS = [
       {
         id: 0,
         short: 'Terurai Penuh',
-        title: 'Tahap 0: Semua Komponen Terurai (NEMA 23)',
-        desc: 'Menampilkan seluruh komponen yang sudah dimiliki (perak/kuningan + NEMA 23) dan komponen custom 3D print (biru/sian/emas) dalam posisi terurai.'
+        title: 'Tahap 0: Semua Komponen Terurai (NEMA 23 + Syringe 50 mL)',
+        desc: 'Menampilkan seluruh komponen yang sudah ada (profil 2020, rod bawah, T8, NEMA 23, Syringe 50 mL) dan komponen 3D print termasuk 4 part baru khusus Syringe 50 mL.'
       },
       {
         id: 1,
         short: 'Profil 2020 (30cm)',
         title: 'Tahap 1: Rangka Profil Aluminium 2020 (30 cm)',
-        desc: 'Letakkan Profil Aluminium 2020 sepanjang 300 mm sebagai rangka dasar. Bagian kiri (20 cm) menjadi ruang penggerak, dan bagian depan (10 cm) menjadi dek kerja di bawah kepala piston.'
+        desc: 'Profil Aluminium 2020 (300 mm) sebagai rangka dasar. Segmen kiri 20 cm menopang lead screw, dan segmen depan 10 cm menopang kaki depan housing Syringe 50 mL.'
       },
       {
         id: 2,
-        short: 'As Polos & 2x SK8',
-        title: 'Tahap 2: Smooth Rod 20 cm, Bushing LM8UU & 2x SK8 (3D Print)',
-        desc: 'Masukkan Bushing LM8UU #1 (3D print) ke Smooth Rod Ø8mm (20 cm), lalu kunci kedua ujungnya di atas alur T-slot profil 2020 memakai 2x SK8-2020 hasil 3D print.'
+        short: 'As Bawah & 2× SK8',
+        title: 'Tahap 2: Smooth Rod Bawah 20 cm, LM8UU & 2× SK8',
+        desc: 'Masukkan 1× Bushing LM8UU ke Smooth Rod bawah Ø8 mm (20 cm), lalu kunci kedua ujungnya di profil 2020 memakai 2× SK8-2020 (part lama yang sudah dicetak tetap dipakai!).'
       },
       {
         id: 3,
         short: 'End Plate Kiri & NEMA 23',
         title: 'Tahap 3: End Plate Kiri (9mm), Stepper NEMA 23 & Coupler Ø24mm',
-        desc: 'Pasang End Plate Kiri khusus NEMA 23 (tebal 9 mm, 4x baut M5) rata di ujung kiri profil 2020. Baut motor NEMA 23 dan pasang Heavy-Duty Coupler Ø24mm (tersedia 6.35mm & 8mm).'
+        desc: 'Pasang End Plate Kiri NEMA 23 (rata di ujung kiri profil 2020), baut motor NEMA 23 (4× M5) dan pasang Heavy-Duty Coupler Ø24 mm (part lama tetap dipakai!).'
       },
       {
         id: 4,
-        short: 'End Plate Kanan & KFL08',
-        title: 'Tahap 4: End Plate Kanan, Bushing Atas & Pillow Block KFL08',
-        desc: 'Pasang End Plate Kanan pada X = +46 mm menyesuaikan panjang batang 20 cm. Masukkan Bushing LM8UU #2 di lubang atas dan baut KFL08 secara horizontal di sisi luar.'
+        short: 'End Plate Kanan Syringe',
+        title: 'Tahap 4: End Plate Kanan Housing Syringe 50 mL & KFL08 [BARU]',
+        desc: 'Pasang End Plate Kanan baru (02a_end_plate_right_syringe50.stl) di X = +46 mm. Kaki depannya menumpu langsung ke profil 2020, dan KFL08 dibaut di sisi luar pelat belakang.'
       },
       {
         id: 5,
-        short: 'T8 Screw (20cm) & Nut',
+        short: 'T8 Screw & Brass Nut',
         title: 'Tahap 5: T8 Lead Screw 20 cm & T8 Brass Nut',
-        desc: 'Ulirkan T8 Brass Nut ke T8 Lead Screw (20 cm), lalu masukkan ujung kiri ke Coupler NEMA 23 dan ujung kanan menembus collar pengunci bearing KFL08.'
+        desc: 'Ulirkan T8 Brass Nut ke T8 Lead Screw (20 cm), masukkan ujung kiri ke Coupler NEMA 23 dan ujung kanan menembus bearing KFL08.'
       },
       {
         id: 6,
-        short: 'Carriage Block',
-        title: 'Tahap 6: Carriage Block Penghubung (Flush Split-Clamp)',
-        desc: 'Pasang Carriage Block 3D print yang menyatukan Bushing LM8UU bawah dengan flensa T8 Brass Nut (4x baut M3). Rel bawah menahan torsi sehingga putaran ulir menjadi gerak lurus.'
+        short: 'Carriage Plunger 50 mL',
+        title: 'Tahap 6: Carriage Block Driver Plunger 50 mL [BARU]',
+        desc: 'Pasang Carriage Block baru (05a_carriage_block_syringe50.stl) pada LM8UU bawah & baut T8 Brass Nut (4× M3). Slot atasnya siap menangkap piringan ujung plunger.'
       },
       {
         id: 7,
-        short: 'Batang & Kepala Piston',
-        title: 'Tahap 7: Batang Piston Ø8mm (20 cm) & Kepala Piston Siap Jalan',
-        desc: 'Masukkan Batang Piston Ø8mm (20 cm) menembus Bushing atas End Plate Kanan ke klem atas Carriage Block, lalu kunci Kepala Piston Ø26mm di ujung depannya.'
+        short: 'Pasang & Kunci Syringe 50 mL',
+        title: 'Tahap 7: Masukkan Syringe 50 mL + Pasang 2 Tutup Pengunci [BARU]',
+        desc: 'Turunkan Syringe 50 mL dari atas: sayap tabung masuk ke slot End Plate Kanan dan piringan plunger masuk ke slot Carriage, lalu kunci dengan 02b & 05b (masing-masing 2× M3×16).'
       }
     ];
 
@@ -262,116 +263,126 @@
         name: 'Profil Aluminium 2020 (30 cm)',
         isOwned: true,
         step: 1,
-        desc: 'Rangka utama T-slot 20×20 mm panjang 300 mm (sudah ada). Segmen kiri 20 cm menopang mekanisme ulir, dan 10 cm kanan menopang area dorongan piston.'
+        desc: 'Rangka utama T-slot 20×20 mm panjang 300 mm (sudah ada). Segmen depan 10 cm kini langsung menopang kaki depan housing Syringe 50 mL.'
       },
       smoothRod: {
-        name: 'Smooth Rod #1 — Rel Bawah (Ø8mm × 20 cm)',
+        name: 'Smooth Rod Bawah (Ø8mm × 20 cm)',
         isOwned: true,
         step: 2,
-        desc: 'Batang besi polos Ø8 mm panjang 200 mm (sudah ada) sebagai rel pemandu lurus anti-rotasi untuk Carriage Block.'
+        desc: 'Satu batang besi polos Ø8 mm panjang 200 mm (sudah ada) sebagai rel pemandu anti-rotasi di bawah T8 Lead Screw. Batang besi atas kini digantikan langsung oleh Syringe 50 mL.'
       },
       sk8Left: {
         name: 'SK8-2020 Shaft Support Kiri',
         isOwned: false,
         stlFile: '03_sk8_shaft_support_2020.stl',
         step: 2,
-        desc: 'Penyangga ujung kiri Smooth Rod Ø8 mm hasil 3D print yang langsung mengunci ke alur T-slot profil 2020.'
+        desc: 'Penyangga ujung kiri Smooth Rod Ø8 mm (part lama, tidak perlu cetak ulang).'
       },
       sk8Right: {
         name: 'SK8-2020 Shaft Support Kanan',
         isOwned: false,
         stlFile: '03_sk8_shaft_support_2020.stl',
         step: 2,
-        desc: 'Penyangga ujung kanan Smooth Rod Ø8 mm hasil 3D print pada posisi X = +22 mm.'
+        desc: 'Penyangga ujung kanan Smooth Rod Ø8 mm pada X = +22 mm (part lama, tidak perlu cetak ulang).'
       },
       lm8uuCarriage: {
-        name: 'Linear Bushing LM8UU #1 (Carriage)',
+        name: 'Linear Bushing LM8UU (Carriage Bawah)',
         isOwned: false,
         stlFile: '04_lm8uu_bushing_8mm.stl',
         step: 2,
-        desc: 'Bushing geser 3D print (OD 15 × 24 mm, ID 8.32 mm) dengan 6 alur mikro pelumas agar Carriage meluncur mulus di Smooth Rod Ø8 mm.'
+        desc: '1× bushing geser linear di lubang bawah Carriage (part lama, tidak perlu cetak ulang).'
       },
       endPlateLeft: {
         name: 'End Plate Kiri — Reinforced NEMA 23 (9 mm)',
         isOwned: false,
         stlFile: '01_end_plate_left_nema23.stl',
         step: 3,
-        desc: 'Pelat dudukan khusus NEMA 23 diperkuat (tebal 9 mm, 62×108 mm, pilot Ø38.6 mm, 4× M5 jarak 47.14 mm) dengan sadel T-slot 16 mm & penguat torsi.'
+        desc: 'Pelat dudukan khusus NEMA 23 tebal 9 mm (part lama, tidak perlu cetak ulang).'
       },
       stepperMotor: {
         name: 'Motor Stepper NEMA 23',
         isOwned: true,
         step: 3,
-        desc: 'Motor stepper penggerak utama NEMA 23 (57×57 mm, pilot Ø38.1 mm, baut M5 jarak 47.14 mm) yang sudah dimiliki kelompok.'
+        desc: 'Motor stepper penggerak utama NEMA 23 (57×57 mm, 4× M5) yang sudah terpasang.'
       },
       coupler: {
         name: 'Heavy-Duty Coupler NEMA 23 (Ø24 mm)',
         isOwned: false,
         stlFile: '06a_coupler_6p35_to_8mm_nema23.stl',
         step: 3,
-        desc: 'Coupler penguat Ø24 mm dengan 2× baut M3 tanam untuk menyalurkan torsi NEMA 23 ke T8 Lead Screw Ø8 mm. Tersedia varian poros 6.35 mm (06a) dan 8.0 mm (06b).'
+        desc: 'Coupler penguat Ø24 mm untuk menyalurkan torsi NEMA 23 ke T8 Lead Screw (part lama, tidak perlu cetak ulang).'
       },
       endPlateRight: {
-        name: 'End Plate Kanan (Dudukan KFL08 & Guide Ø8mm)',
+        name: 'End Plate Kanan — Housing Syringe 50 mL [BARU]',
         isOwned: false,
-        stlFile: '02_end_plate_right.stl',
+        upgrade: true,
+        stlFile: '02a_end_plate_right_syringe50.stl',
         step: 4,
-        desc: 'Pelat kanan model arch pass-through pada posisi X = +46 mm agar T8 Lead Screw 20 cm pas menembus bearing KFL08.'
-      },
-      lm8uuGuide: {
-        name: 'Linear Bushing LM8UU #2 (Pemandu Piston)',
-        isOwned: false,
-        stlFile: '04_lm8uu_bushing_8mm.stl',
-        step: 4,
-        desc: 'Bushing geser ke-2 di puncak End Plate Kanan (Y = 88 mm) agar Batang Piston Ø8 mm bergerak lurus tanpa goyang.'
+        desc: 'CETAK ULANG: End Plate Kanan monoblock berkaki tumpu ke profil 2020 dengan cradle tanam tabung 50 mL (Ø32.2 mm, panjang 50 mm) + slot pengunci sayap tabung + dudukan KFL08.'
       },
       kfl08: {
         name: 'Pillow Block Bearing KFL08 (Ø8mm)',
         isOwned: true,
         step: 4,
-        desc: 'Bantalan duduk flensa oval KFL08 (sudah ada) yang dibaut horizontal di sisi luar End Plate Kanan untuk menahan ujung T8 Lead Screw 20 cm.'
+        desc: 'Bantalan flensa KFL08 (sudah ada) terpasang horizontal di sisi luar pelat belakang End Plate Kanan. Kaki depan End Plate sengaja disempitkan agar akses kunci L baut M4 KFL08 tetap bebas.'
       },
       leadScrew: {
         name: 'T8 Lead Screw (Ø8mm × 20 cm, Lead 8mm)',
         isOwned: true,
         step: 5,
-        desc: 'Batang berulir trapesium T8 panjang 200 mm (sudah ada). Satu putaran penuh (360°) menggerakkan piston sejauh 8.0 mm.'
+        desc: 'Batang ulir trapesium T8 (sudah ada). Langkah penuh 0–50 mL (79.4 mm) dicapai tepat dalam ~9.93 putaran motor.'
       },
       brassNut: {
         name: 'T8 Brass Flange Nut (Mur Kuningan)',
         isOwned: true,
         step: 5,
-        desc: 'Mur kuningan berflensa 4 lubang M3 (sudah ada) yang mengubah putaran T8 Lead Screw menjadi dorongan linear pada Carriage Block.'
+        desc: 'Mur kuningan berflensa 4× M3 (sudah ada) yang dipindahkan ke Carriage Block Syringe 50 mL baru.'
       },
       carriageBlock: {
-        name: 'Carriage Block Penghubung (Flush Split-Clamp)',
+        name: 'Carriage Block — Driver Plunger 50 mL [BARU]',
         isOwned: false,
-        stlFile: '05_carriage_block_8mm.stl',
+        upgrade: true,
+        stlFile: '05a_carriage_block_syringe50.stl',
         step: 6,
-        desc: 'Blok penghubung ramping hasil 3D print dengan klem baut M3 tanam untuk menyatukan LM8UU, T8 Brass Nut, dan Batang Piston Ø8 mm.'
+        desc: 'CETAK ULANG: Carriage dengan slot pendorong & penarik piringan ujung plunger Syringe 50 mL (langkah penuh 0–50 mL) dengan rusuk penguat 45° tanpa support.'
       },
-      pistonRod: {
-        name: 'Batang Piston Smooth Rod #2 (Ø8mm × 20 cm)',
+      syringeBarrel: {
+        name: 'Tabung Syringe 50 mL (OneHealth Catheter Tip)',
         isOwned: true,
         step: 7,
-        desc: 'Batang besi polos Ø8 mm panjang 200 mm yang diklem di puncak Carriage Block dan meluncur menembus Bushing End Plate Kanan (langkah 0–100 mm).'
+        desc: 'Tabung spuit 50 mL (OD ~31.2 mm, panjang 118 mm) tertanam langsung di cradle End Plate Kanan dengan sayap terkunci di slot aksial.'
       },
-      pistonHead: {
-        name: 'Kepala Piston Silinder Ø26mm (Flush Lock)',
-        isOwned: false,
-        stlFile: '07_piston_head_8mm.stl',
+      syringePlunger: {
+        name: 'Plunger Syringe 50 mL (Dorong & Tarik)',
+        isOwned: true,
         step: 7,
-        desc: 'Kepala pendorong silinder mulus hasil 3D print dengan slot mur tanam M3 internal untuk mengunci ujung depan Batang Piston Ø8 mm.'
+        desc: 'Piringan belakang plunger (Ø31.2 mm) masuk ke slot Carriage Block sehingga maju-mundur otomatis mengikuti motor NEMA 23.'
+      },
+      barrelClamp: {
+        name: 'Penjepit Atas Tabung Syringe 50 mL [BARU]',
+        isOwned: false,
+        upgrade: true,
+        stlFile: '02b_syringe_barrel_clamp.stl',
+        step: 7,
+        desc: 'BARU: Tutup penjepit atas untuk End Plate Kanan (2× baut M3×16 mm + 2× mur M3) agar tabung syringe 50 mL (Ø30–32 mm) terkunci kokoh tanpa goyang.'
+      },
+      plungerCap: {
+        name: 'Tutup Pengunci Plunger Syringe 50 mL [BARU]',
+        isOwned: false,
+        upgrade: true,
+        stlFile: '05b_syringe_plunger_cap.stl',
+        step: 7,
+        desc: 'BARU: Tutup pengunci atas untuk Carriage Block (2× baut M3×16 mm + 2× mur M3) agar piringan plunger tidak terangkat saat dorong maupun tarik.'
       }
     };
 
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070d19);
-    scene.fog = new THREE.FogExp2(0x070d19, 0.00065);
+    scene.fog = new THREE.FogExp2(0x070d19, 0.00058);
 
-    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 2500);
-    camera.position.set(185, 165, 315);
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 1, 2600);
+    camera.position.set(195, 175, 340);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -386,17 +397,17 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
-    controls.target.set(-15, 42, 0);
+    controls.target.set(0, 52, 0);
 
-    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.7));
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x0f172a, 0.72));
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.45);
-    keyLight.position.set(220, 340, 260);
+    keyLight.position.set(220, 360, 260);
     scene.add(keyLight);
     const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
-    rimLight.position.set(-260, 180, -220);
+    rimLight.position.set(-260, 190, -220);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(520, 26, 0x1e3a5f, 0x111c30);
+    const grid = new THREE.GridHelper(560, 28, 0x1e3a5f, 0x111c30);
     grid.position.y = -10.1;
     scene.add(grid);
 
@@ -508,7 +519,7 @@
       geo.translate(0, 0, -150); geo.rotateY(Math.PI / 2);
       g.add(new THREE.Mesh(geo, makeMat({ color: 0xd8e0ea, metalness: 0.85, roughness: 0.26 })));
       g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 35), new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.22 })));
-      registerPart('profile2020', g, [0, 0, 0], [0, -35, 0]);
+      registerPart('profile2020', g, [0, 0, 0], [0, -38, 0]);
     }
 
     // 2. Existing: Smooth Rod #1 (Ø8mm x 200mm at X = -52, Y = 28)
@@ -517,19 +528,18 @@
       const geo = new THREE.CylinderGeometry(4.0, 4.0, 200, 32);
       geo.rotateZ(Math.PI / 2);
       g.add(new THREE.Mesh(geo, makeMat({ color: 0xf1f5f9, metalness: 0.95, roughness: 0.12 })));
-      registerPart('smoothRod', g, [-52, 28, 0], [0, 42, 55]);
+      registerPart('smoothRod', g, [-52, 28, 0], [0, 35, 58]);
     }
 
-    // 3. Printed STL: 2x SK8-2020 & 2x LM8UU Bushings
-    registerPart('sk8Left', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [-124, 0, 0], [-36, 40, 38]);
-    registerPart('sk8Right', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [22, 0, 0], [36, 40, 38]);
-    registerPart('lm8uuCarriage', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [-54, 28, 0], [0, 30, 75], { movesWithCarriage: true });
-    registerPart('lm8uuGuide', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [41, 88, 0], [45, 25, 0]);
+    // 3. Printed STL: 2x SK8-2020 & 1x LM8UU Bushing (Carriage mid-volume X = -43.7)
+    registerPart('sk8Left', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [-124, 0, 0], [-36, 38, 40]);
+    registerPart('sk8Right', await loadPrintedSTLGroup('sk8.stl', 0x0ea5e9), [22, 0, 0], [28, 38, 40]);
+    registerPart('lm8uuCarriage', await loadPrintedSTLGroup('lm8uu.stl', 0xf59e0b), [-43.7, 28, 0], [0, 26, 78], { movesWithCarriage: true });
 
     // 4. Printed STL: Reinforced NEMA 23 End Plate Left (X = -150)
     registerPart('endPlateLeft', await loadPrintedSTLGroup('epl_nema23.stl', 0x0284c7), [-150, 0, 0], [-52, 0, 0]);
 
-    // 5. Existing: Dedicated NEMA 23 Stepper Motor (57x57x56mm, Ø38.1mm pilot, spinning shaft at X = -159)
+    // 5. Existing: Dedicated NEMA 23 Stepper Motor
     {
       const g = new THREE.Group();
       const capMat = makeMat({ color: 0x94a3b8, metalness: 0.78, roughness: 0.30 });
@@ -546,10 +556,10 @@
       shaftMesh.position.x = 10.5;
       shaftSpin.add(shaftMesh);
       g.add(frontFlange, stator, rearCap, pilot, shaftSpin);
-      registerPart('stepperMotor', g, [-159, 64, 0], [-100, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: shaftSpin });
+      registerPart('stepperMotor', g, [-159, 64, 0], [-102, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: shaftSpin });
     }
 
-    // 6. Printed STL: Heavy-Duty Ø24mm NEMA 23 Coupler (6.35mm & 8.0mm switchable, spinning!)
+    // 6. Printed STL: Heavy-Duty Ø24mm NEMA 23 Coupler
     const couplerWrap = new THREE.Group();
     const couplerSpin = new THREE.Group();
     const coup635 = await loadPrintedSTLGroup('coupler_6p35.stl', 0x38bdf8);
@@ -559,10 +569,11 @@
     couplerWrap.add(couplerSpin);
     registerPart('coupler', couplerWrap, [-136, 64, 0], [-45, 42, -40], { rotatesWithScrew: true, rotatingSubGroup: couplerSpin });
 
-    // 7. Printed STL: End Plate Right (X = +46)
-    registerPart('endPlateRight', await loadPrintedSTLGroup('epr.stl', 0x0284c7), [46, 0, 0], [52, 0, 0]);
+    // 7. Printed STL [NEW]: End Plate Right Syringe 50 mL Housing + Top Barrel Clamp
+    registerPart('endPlateRight', await loadPrintedSTLGroup('epr_syringe50.stl', 0x0284c7), [46, 0, 0], [56, 0, 0]);
+    registerPart('barrelClamp', await loadPrintedSTLGroup('barrel_clamp.stl', 0x38bdf8), [46, 0, 0], [56, 92, 0]);
 
-    // 8. Existing: KFL08 Pillow Block Bearing (X = +53, Y = 64, spinning collar!)
+    // 8. Existing: KFL08 Pillow Block Bearing (X = +53, Y = 64)
     {
       const g = new THREE.Group();
       const sh = new THREE.Shape();
@@ -586,7 +597,7 @@
       grub.position.set(9.5, 5.8, 0);
       collarSpin.add(colMesh, grub);
       g.add(collarSpin);
-      registerPart('kfl08', g, [53, 64, 0], [88, 0, 0], { rotatesWithScrew: true, rotatingSubGroup: collarSpin });
+      registerPart('kfl08', g, [53, 64, 0], [92, 0, 62], { rotatesWithScrew: true, rotatingSubGroup: collarSpin });
     }
 
     // 9. Existing: 200 mm T8 Helical Lead Screw (X = -135.5..+64.5, center -35.5, Y = 64)
@@ -607,38 +618,122 @@
       const threadGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), segs, 0.42, 5, false);
       spin.add(new THREE.Mesh(threadGeo, makeMat({ color: 0xf8fafc, metalness: 0.95, roughness: 0.14 })));
       g.add(spin);
-      registerPart('leadScrew', g, [-35.5, 64, 0], [0, 62, -55], { rotatesWithScrew: true, rotatingSubGroup: spin });
+      registerPart('leadScrew', g, [-35.5, 64, 0], [0, 48, -62], { rotatesWithScrew: true, rotatingSubGroup: spin });
     }
 
-    // 10. Existing: T8 Brass Flange Nut (at mid-stroke X_car = -54)
+    // 10. Existing: T8 Brass Flange Nut (mid-volume car_x = -43.7)
     {
       const g = new THREE.Group();
       const bMat = makeMat({ color: 0xeab308, metalness: 0.88, roughness: 0.22 });
       const flGeo = new THREE.CylinderGeometry(11.0, 11.0, 3.5, 32); flGeo.rotateZ(Math.PI / 2);
       const fl = new THREE.Mesh(flGeo, bMat); fl.position.x = 13.75;
-      const bsGeo = new THREE.CylinderGeometry(5.05, 5.05, 9.5, 28); bsGeo.rotateZ(Math.PI / 2);
-      const bs = new THREE.Mesh(bsGeo, bMat); bs.position.x = 7.25;
+      const bsCyl = new THREE.CylinderGeometry(5.05, 5.05, 9.5, 28); bsCyl.rotateZ(Math.PI / 2);
+      const bs = new THREE.Mesh(bsCyl, bMat); bs.position.x = 7.25;
       g.add(fl, bs);
-      registerPart('brassNut', g, [-54, 64, 0], [0, 82, -55], { movesWithCarriage: true });
+      registerPart('brassNut', g, [-43.7, 64, 0], [0, 68, -60], { movesWithCarriage: true });
     }
 
-    // 11. Printed STL: Sleek Flush Carriage Block
+    // 11. Printed STL [NEW]: Carriage Block Syringe 50 mL + Top Plunger Cap
     registerPart(
       'carriageBlock',
-      await loadPrintedSTLGroup('carriage.stl', 0x06b6d4, { transparent: true, opacity: 0.72, edgeColor: 0x7dd3fc, edgeOpacity: 0.55 }),
-      [-54, 0, 0],
-      [0, 68, 82],
+      await loadPrintedSTLGroup('carriage_syringe50.stl', 0x06b6d4, { transparent: true, opacity: 0.82, edgeColor: 0x7dd3fc, edgeOpacity: 0.50 }),
+      [-43.7, 0, 0],
+      [0, 56, 86],
       { movesWithCarriage: true }
     );
+    registerPart('plungerCap', await loadPrintedSTLGroup('plunger_cap.stl', 0x14b8a6), [-43.7, 0, 0], [0, 108, 0], { movesWithCarriage: true });
 
-    // 12. Existing: 200 mm Piston Push Rod Ø8mm + Printed STL: Piston Head Ø26mm
+    // 12. Existing: OneHealth 50 mL Catheter-Tip Syringe Barrel + Dynamic Fluid Column
+    let fluidMesh = null;
     {
       const g = new THREE.Group();
-      const rGeo = new THREE.CylinderGeometry(4.0, 4.0, 200, 32); rGeo.rotateZ(Math.PI / 2);
-      g.add(new THREE.Mesh(rGeo, makeMat({ color: 0xf8fafc, metalness: 0.96, roughness: 0.10 })));
-      registerPart('pistonRod', g, [34, 88, 0], [95, 45, 0], { movesWithCarriage: true });
+      const ppMat = makeMat({ color: 0xe0f2fe, metalness: 0.05, roughness: 0.16, transparent: true, opacity: 0.36 });
+      const ppMatSolid = makeMat({ color: 0xe2e8f0, metalness: 0.05, roughness: 0.24, transparent: true, opacity: 0.58 });
+
+      // Barrel flange (horizontal wings 54 x 20 mm + Ø34 mm collar, 2.6 mm thick at local X = 0..2.6)
+      const flShape = new THREE.Shape();
+      flShape.absarc(-17, 0, 10, Math.PI / 2, -Math.PI / 2, false);
+      flShape.absarc(17, 0, 10, -Math.PI / 2, Math.PI / 2, false);
+      flShape.closePath();
+      const flGeo = new THREE.ExtrudeGeometry(flShape, { depth: 2.6, bevelEnabled: false });
+      flGeo.rotateY(Math.PI / 2);
+      g.add(new THREE.Mesh(flGeo, ppMatSolid));
+
+      const flRingGeo = new THREE.CylinderGeometry(17.0, 17.0, 2.6, 36); flRingGeo.rotateZ(Math.PI / 2);
+      const flRing = new THREE.Mesh(flRingGeo, ppMatSolid); flRing.position.x = 1.3;
+      g.add(flRing);
+
+      // Cylindrical barrel (OD 31.2 mm, length 118 mm, local X = 2.6..120.6)
+      const barGeo = new THREE.CylinderGeometry(15.6, 15.6, 118.0, 40, 1, true); barGeo.rotateZ(Math.PI / 2);
+      const bar = new THREE.Mesh(barGeo, ppMat); bar.position.x = 2.6 + 59.0;
+      g.add(bar);
+
+      // Front flat shoulder & catheter tip nozzle (28 mm conical tip)
+      const capGeo = new THREE.CylinderGeometry(15.6, 15.6, 2.0, 40); capGeo.rotateZ(Math.PI / 2);
+      const cap = new THREE.Mesh(capGeo, ppMatSolid); cap.position.x = 119.6;
+      g.add(cap);
+      const tipGeo = new THREE.CylinderGeometry(2.4, 4.4, 28.0, 24); tipGeo.rotateZ(-Math.PI / 2);
+      const tip = new THREE.Mesh(tipGeo, ppMatSolid); tip.position.x = 120.6 + 14.0;
+      g.add(tip);
+
+      // Graduation rings every 10 mL (10, 20, 30, 40, 50 mL along X_local = 118.6 down to 39.2)
+      const tickMat = makeMat({ color: 0x0f172a, roughness: 0.6, metalness: 0.1 });
+      for (let ml = 10; ml <= 50; ml += 10) {
+        const xTick = 118.6 - (ml / 50) * 79.4;
+        const rGeo = new THREE.TorusGeometry(15.65, 0.25, 6, 32, Math.PI * 0.65);
+        rGeo.rotateY(Math.PI / 2);
+        const tick = new THREE.Mesh(rGeo, tickMat);
+        tick.position.x = xTick;
+        tick.rotation.x = -0.35;
+        g.add(tick);
+      }
+
+      // Dynamic cyan translucent fluid inside barrel (unit length 1 along X, scaled dynamically!)
+      const flColGeo = new THREE.CylinderGeometry(13.8, 13.8, 1.0, 32); flColGeo.rotateZ(Math.PI / 2);
+      fluidMesh = new THREE.Mesh(flColGeo, makeMat({
+        color: 0x38bdf8,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.25,
+        metalness: 0.05,
+        roughness: 0.15,
+        transparent: true,
+        opacity: 0.42
+      }));
+      fluidMesh.position.x = 118.6 - 39.7 / 2;
+      fluidMesh.scale.x = 39.7;
+      g.add(fluidMesh);
+
+      registerPart('syringeBarrel', g, [40.6, 100, 0], [0, 56, 0]);
     }
-    registerPart('pistonHead', await loadPrintedSTLGroup('piston_head.stl', 0x14b8a6), [116, 88, 0], [135, 45, 0], { movesWithCarriage: true });
+
+    // 13. Existing: OneHealth 50 mL Syringe Plunger (moves with Carriage!)
+    {
+      const g = new THREE.Group();
+      const stemMat = makeMat({ color: 0xf1f5f9, metalness: 0.05, roughness: 0.30, transparent: true, opacity: 0.85 });
+      const rubMat = makeMat({ color: 0x1e293b, metalness: 0.1, roughness: 0.72 });
+
+      // Thumb disc Ø31.2 mm x 2.6 mm at local X = 0..2.6
+      const thGeo = new THREE.CylinderGeometry(15.6, 15.6, 2.6, 36); thGeo.rotateZ(Math.PI / 2);
+      const th = new THREE.Mesh(thGeo, stemMat); th.position.x = 1.3;
+      g.add(th);
+
+      // Narrow cross-rib neck behind thumb disc (16 mm x 14 mm)
+      const n1 = new THREE.Mesh(new THREE.BoxGeometry(14, 16, 2.2), stemMat); n1.position.x = 9.6;
+      const n2 = new THREE.Mesh(new THREE.BoxGeometry(14, 2.2, 16), stemMat); n2.position.x = 9.6;
+      g.add(n1, n2);
+
+      // Main cross-rib plunger stem (24 mm x 109 mm)
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(109, 24, 2.2), stemMat); s1.position.x = 16.6 + 54.5;
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(109, 2.2, 24), stemMat); s2.position.x = 16.6 + 54.5;
+      g.add(s1, s2);
+
+      // Black rubber double-ring stopper piston (Ø27.8 mm x 12 mm at local X = 125.6..137.6)
+      const stGeo = new THREE.CylinderGeometry(13.9, 13.9, 12.0, 36); stGeo.rotateZ(Math.PI / 2);
+      const st = new THREE.Mesh(stGeo, rubMat); st.position.x = 131.6;
+      g.add(st);
+
+      registerPart('syringePlunger', g, [-18.6, 100, 0], [-68, 56, 0], { movesWithCarriage: true });
+    }
 
     // STATE & INTERACTION
     const state = {
@@ -654,17 +749,17 @@
       autoStroke: true,
       autoStrokeDir: 1,
       manualDir: 0,
-      strokeOffset: 0.0,
+      strokeOffset: 0.0, // [-39.7 (50 mL), +39.7 (0 mL)]
       screwAngle: 0.0,
       targetRPM: 180,
       camPreset: null
     };
 
     const CAMERA_PRESETS = {
-      iso: { pos: new THREE.Vector3(185, 165, 315), target: new THREE.Vector3(-15, 42, 0) },
-      side: { pos: new THREE.Vector3(-15, 48, 375), target: new THREE.Vector3(-15, 45, 0) },
-      top: { pos: new THREE.Vector3(-15, 415, 12), target: new THREE.Vector3(-15, 20, 0) },
-      front: { pos: new THREE.Vector3(350, 68, 0), target: new THREE.Vector3(0, 48, 0) }
+      iso: { pos: new THREE.Vector3(195, 175, 340), target: new THREE.Vector3(0, 52, 0) },
+      side: { pos: new THREE.Vector3(5, 56, 410), target: new THREE.Vector3(5, 54, 0) },
+      top: { pos: new THREE.Vector3(5, 440, 12), target: new THREE.Vector3(5, 25, 0) },
+      front: { pos: new THREE.Vector3(390, 78, 0), target: new THREE.Vector3(10, 58, 0) }
     };
 
     document.querySelectorAll('.cam-btn').forEach(btn => {
@@ -693,7 +788,7 @@
           const m = obj.material;
           if (dim) {
             m.transparent = true;
-            m.opacity = 0.16;
+            m.opacity = 0.14;
             m.emissive.setHex(0x000000);
           } else {
             m.transparent = m.userData.baseTransparent;
@@ -755,10 +850,12 @@
       document.getElementById('insp-step-info').textContent = `Dipasang pada Tahap ${info.step} (${ASSEMBLY_STEPS[info.step].short})`;
       document.getElementById('insp-desc').textContent = info.desc;
       const badge = document.getElementById('insp-badge');
-      badge.textContent = info.isOwned ? 'Sudah Ada' : '3D Print (.STL)';
+      badge.textContent = info.isOwned ? 'Sudah Ada' : info.upgrade ? '3D Print BARU' : '3D Print (.STL)';
       badge.className = info.isOwned
         ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-        : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
+        : info.upgrade
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40';
       const stlRow = document.getElementById('insp-stl-actions');
       if (info.stlFile) {
         stlRow.classList.remove('hidden');
@@ -866,13 +963,21 @@
     const legendDrawer = document.getElementById('legend-drawer');
     const legendList = document.getElementById('legend-list');
     Object.keys(PART_CATALOG)
-      .sort((a, b) => (PART_CATALOG[a].isOwned === PART_CATALOG[b].isOwned ? PART_CATALOG[a].step - PART_CATALOG[b].step : PART_CATALOG[a].isOwned ? 1 : -1))
+      .sort((a, b) => {
+        const ia = PART_CATALOG[a], ib = PART_CATALOG[b];
+        if (!!ia.upgrade !== !!ib.upgrade) return ia.upgrade ? -1 : 1;
+        if (ia.isOwned !== ib.isOwned) return ia.isOwned ? 1 : -1;
+        return ia.step - ib.step;
+      })
       .forEach(id => {
         const info = PART_CATALOG[id];
         const btn = document.createElement('button');
         btn.dataset.partId = id;
         btn.className = 'legend-item w-full text-left px-2.5 py-2 rounded-xl text-xs flex items-center justify-between gap-2 bg-slate-900/45 hover:bg-slate-800/80 border border-transparent transition';
-        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="w-2 h-2 rounded-full shrink-0 ${info.isOwned ? 'bg-emerald-400' : 'bg-sky-400'}"></span><span class="truncate text-slate-200 font-medium">${info.name}</span></span><span class="text-[10px] font-mono ${info.isOwned ? 'text-emerald-300' : 'text-sky-300'} shrink-0">${info.isOwned ? 'Ada' : '.STL'}</span>`;
+        const dotCls = info.isOwned ? 'bg-emerald-400' : info.upgrade ? 'bg-amber-400' : 'bg-sky-400';
+        const tagCls = info.isOwned ? 'text-emerald-300' : info.upgrade ? 'text-amber-300' : 'text-sky-300';
+        const tagTxt = info.isOwned ? 'Ada' : info.upgrade ? 'BARU' : '.STL';
+        btn.innerHTML = `<span class="flex items-center gap-2 truncate"><span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span><span class="truncate text-slate-200 font-medium">${info.name}</span></span><span class="text-[10px] font-mono ${tagCls} shrink-0">${tagTxt}</span>`;
         btn.onclick = () => selectPart(id);
         legendList.appendChild(btn);
       });
@@ -899,16 +1004,16 @@
         state.currentStep = 7;
         syncStepUI();
         ctrl.classList.remove('hidden');
-        txt.textContent = '⏹ Hentikan Uji Gerak Piston';
+        txt.textContent = '⏹ Hentikan Uji Pompa Syringe';
       } else {
         ctrl.classList.add('hidden');
-        txt.textContent = '▶ Uji Gerak Piston (Simulasi Kinematika)';
+        txt.textContent = '▶ Uji Pompa Syringe 50 mL (Kinematika)';
       }
     }
     document.getElementById('btn-toggle-operate').onclick = () => setOperateMode(!state.operateMode);
     document.getElementById('btn-auto-stroke').onclick = () => {
       state.autoStroke = !state.autoStroke;
-      document.getElementById('text-auto-stroke').textContent = state.autoStroke ? 'Auto Maju-Mundur Aktif' : 'Mode Manual (Slider / Tombol)';
+      document.getElementById('text-auto-stroke').textContent = state.autoStroke ? 'Auto Pompa (Dorong–Tarik) Aktif' : 'Mode Manual (Slider / Tombol)';
       document.getElementById('dot-auto-stroke').className = `w-2 h-2 rounded-full ${state.autoStroke ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`;
     };
     const bindHold = (btn, dir) => {
@@ -921,12 +1026,12 @@
     document.getElementById('slider-stroke').oninput = e => {
       state.autoStroke = false;
       document.getElementById('text-auto-stroke').textContent = 'Mode Manual (Slider / Tombol)';
-      const pct = Number(e.target.value);
-      const nextOff = -50 + pct;
+      const volMl = Number(e.target.value);
+      const nextOff = HALF_STROKE_50ML * (1 - (volMl / 25.0));
       const dx = nextOff - state.strokeOffset;
       state.strokeOffset = nextOff;
       state.screwAngle += (dx / 8.0) * Math.PI * 2;
-      document.getElementById('label-stroke-pct').textContent = `${pct.toFixed(0)}%`;
+      document.getElementById('label-vol-pct').textContent = `${volMl.toFixed(1)} mL`;
     };
     document.getElementById('slider-rpm').oninput = e => {
       state.targetRPM = Number(e.target.value);
@@ -953,29 +1058,37 @@
         const mmPerSec = (state.targetRPM / 60) * 8.0;
         let dx = 0;
         if (state.autoStroke) {
-          const distEdge = state.autoStrokeDir > 0 ? (50 - state.strokeOffset) : (state.strokeOffset + 50);
-          const ease = Math.min(1, Math.max(0.25, distEdge / 12));
+          const distEdge = state.autoStrokeDir > 0 ? (HALF_STROKE_50ML - state.strokeOffset) : (state.strokeOffset + HALF_STROKE_50ML);
+          const ease = Math.min(1, Math.max(0.25, distEdge / 10));
           dx = state.autoStrokeDir * mmPerSec * ease * dt;
           state.strokeOffset += dx;
-          if (state.strokeOffset >= 50) { state.strokeOffset = 50; state.autoStrokeDir = -1; }
-          if (state.strokeOffset <= -50) { state.strokeOffset = -50; state.autoStrokeDir = 1; }
+          if (state.strokeOffset >= HALF_STROKE_50ML) { state.strokeOffset = HALF_STROKE_50ML; state.autoStrokeDir = -1; }
+          if (state.strokeOffset <= -HALF_STROKE_50ML) { state.strokeOffset = -HALF_STROKE_50ML; state.autoStrokeDir = 1; }
         } else if (state.manualDir !== 0) {
           const prev = state.strokeOffset;
-          state.strokeOffset = Math.max(-50, Math.min(50, state.strokeOffset + state.manualDir * mmPerSec * dt));
+          state.strokeOffset = Math.max(-HALF_STROKE_50ML, Math.min(HALF_STROKE_50ML, state.strokeOffset + state.manualDir * mmPerSec * dt));
           dx = state.strokeOffset - prev;
         }
+        const volMl = Math.max(0, Math.min(50, 25.0 * (1 - state.strokeOffset / HALF_STROKE_50ML)));
         if (dx !== 0) {
           state.screwAngle += (dx / 8.0) * Math.PI * 2;
-          const pct = state.strokeOffset + 50;
-          document.getElementById('slider-stroke').value = pct;
-          document.getElementById('label-stroke-pct').textContent = `${pct.toFixed(0)}%`;
+          document.getElementById('slider-stroke').value = volMl;
+          document.getElementById('label-vol-pct').textContent = `${volMl.toFixed(1)} mL`;
         }
-        document.getElementById('tel-pos').textContent = `${(state.strokeOffset + 50).toFixed(1)} mm`;
+        document.getElementById('tel-vol').textContent = `${volMl.toFixed(1)} mL`;
         const activeDir = state.autoStroke ? state.autoStrokeDir : state.manualDir;
-        document.getElementById('tel-dir-text').textContent = activeDir > 0 ? 'Maju' : activeDir < 0 ? 'Mundur' : 'Diam';
+        document.getElementById('tel-dir-text').textContent = activeDir > 0 ? 'Dorong' : activeDir < 0 ? 'Tarik' : 'Diam';
         document.getElementById('tel-rpm').textContent = activeDir !== 0 ? `${state.targetRPM} RPM` : '0 RPM';
       } else {
         state.strokeOffset += (0 - state.strokeOffset) * Math.min(1, dt * 5);
+      }
+
+      // Sync translucent liquid column inside 50 mL syringe barrel
+      if (fluidMesh) {
+        const fluidLen = Math.max(0.5, HALF_STROKE_50ML - state.strokeOffset);
+        fluidMesh.scale.x = fluidLen;
+        fluidMesh.position.x = 118.6 - fluidLen / 2;
+        fluidMesh.visible = parts.syringeBarrel.currentFactor < 0.15;
       }
 
       const alpha = 1 - Math.exp(-7.5 * dt);

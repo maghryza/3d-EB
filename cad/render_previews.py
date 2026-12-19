@@ -30,13 +30,13 @@ def render_full_assembly(catalog: dict) -> None:
     for view_name, cam_pos, title in [
         (
             "00_full_assembly_hero.png",
-            [(250.0, -340.0, 215.0), (-10.0, 0.0, 42.0), (0.0, 0.0, 1.0)],
-            "3d-EB — DIY Piston NEMA 23 (Profil 2020 30 cm + Batang Ø8mm 20 cm | Biru/Sian/Emas = 3D Print, Perak = Sudah Ada)",
+            [(275.0, -370.0, 225.0), (5.0, 0.0, 52.0), (0.0, 0.0, 1.0)],
+            "3d-EB v2.0 — NEMA 23 + Syringe 50 mL Direct-Drive (Biru/Sian = 3D Print, Transparan = Syringe 50 mL)",
         ),
         (
             "00_full_assembly_rear.png",
-            [(-320.0, 290.0, 205.0), (-25.0, 0.0, 42.0), (0.0, 0.0, 1.0)],
-            "3d-EB — Perspektif Belakang-Kiri (End Plate NEMA 23 9mm, Coupler Ø24mm, SK8-2020 & Flush Carriage)",
+            [(-330.0, 310.0, 220.0), (-15.0, 0.0, 52.0), (0.0, 0.0, 1.0)],
+            "3d-EB v2.0 — Perspektif Belakang-Kiri (End Plate NEMA 23, Carriage Plunger 50 mL & Embedded Housing)",
         ),
     ]:
         pl = setup_studio_plotter(1600, 920)
@@ -44,18 +44,29 @@ def render_full_assembly(catalog: dict) -> None:
             mesh = pv.read(str(ASM_DIR / f"{entry['name']}.stl"))
             mesh.rotate_x(90, inplace=True)
             is_printed = entry["is_printed"]
-            pl.add_mesh(
-                mesh,
-                color=entry["color"],
-                metallic=0.14 if is_printed else 0.80,
-                roughness=0.34 if is_printed else 0.22,
-                pbr=True,
-                smooth_shading=True,
-                split_sharp_edges=True,
-            )
-        pl.add_light(pv.Light(position=(420, -520, 550), focal_point=(0, 0, 45), intensity=1.15))
-        pl.add_light(pv.Light(position=(-420, 420, 450), focal_point=(0, 0, 45), intensity=0.70))
-        pl.add_light(pv.Light(position=(0, -350, 150), focal_point=(0, 0, 45), intensity=0.35))
+            is_barrel = "syringe_50ml_barrel" in entry["name"]
+            if is_barrel:
+                pl.add_mesh(
+                    mesh,
+                    color="#e0f2fe",
+                    opacity=0.38,
+                    metallic=0.05,
+                    roughness=0.18,
+                    smooth_shading=True,
+                )
+            else:
+                pl.add_mesh(
+                    mesh,
+                    color=entry["color"],
+                    metallic=0.14 if is_printed else 0.78,
+                    roughness=0.34 if is_printed else 0.24,
+                    pbr=True,
+                    smooth_shading=True,
+                    split_sharp_edges=True,
+                )
+        pl.add_light(pv.Light(position=(420, -520, 550), focal_point=(0, 0, 52), intensity=1.15))
+        pl.add_light(pv.Light(position=(-420, 420, 450), focal_point=(0, 0, 52), intensity=0.70))
+        pl.add_light(pv.Light(position=(0, -350, 150), focal_point=(0, 0, 52), intensity=0.35))
         pl.camera_position = cam_pos
         pl.add_text(title, position="upper_left", font_size=10, color="white")
         pl.screenshot(str(RENDER_DIR / view_name))
@@ -128,8 +139,10 @@ def render_individual_parts(catalog: dict) -> None:
 
 if __name__ == "__main__":
     RENDER_DIR.mkdir(parents=True, exist_ok=True)
+    for old_png in RENDER_DIR.glob("*.png"):
+        old_png.unlink()
     with open(CATALOG_PATH, encoding="utf-8") as fp:
         cat = json.load(fp)
     render_full_assembly(cat)
     render_individual_parts(cat)
-    print("v2 studio renders saved to:", RENDER_DIR)
+    print("v2.2 Syringe 50 mL studio renders saved to:", RENDER_DIR)
